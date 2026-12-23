@@ -18,6 +18,7 @@ Manual IV calculator UI: pick a Pokémon, enter CP and three IVs, show matching 
 - `IvScreen(language, onBack?)` (`:50`); search via `PokemonTypeProvider`/`NameTranslator` (`:55-56`, `:129`); calculate `IvCalculator.findLevel` (`:163`); result card `IvResultCard` (`:435`); projection `calculateAtLevel` (`:470`), `getPowerUpCost` (`:473`); shadow cost toggle; name helper `buildGoName` (`:741`), formatters (`:718`, `:726`, `:752`).
 - Live scanner entry: requests overlay permission + `MediaProjection`, sets `ScannerState.mode = ScannerMode.IV` (`:79`) and calls `ScreenScannerService.start` (`:94`).
 - Copy action uses clipboard; result card has "Copy" for name.
+- Teclado: `ImeAction.Next` salta PC → Ataque → Defensa → Salud; Intro en Salud (`ImeAction.Done`) ejecuta `performCalculation()` y cierra el teclado.
 
 ## Connected to
 

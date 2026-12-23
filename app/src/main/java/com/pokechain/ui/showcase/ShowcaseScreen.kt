@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,12 +21,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +62,12 @@ fun ShowcaseScreen(
     val typeProvider = remember { PokemonTypeProvider() }
     val showcaseProvider = remember { ShowcaseDataProvider(context) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val heightFocus = remember { FocusRequester() }
+    val weightFocus = remember { FocusRequester() }
+    val atkFocus = remember { FocusRequester() }
+    val defFocus = remember { FocusRequester() }
+    val hpFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
     var searchText by remember { mutableStateOf(TextFieldValue("")) }
@@ -398,22 +409,34 @@ fun ShowcaseScreen(
             OutlinedTextField(
                 value = heightText,
                 onValueChange = { heightText = it.replace(',', '.') },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(heightFocus),
                 label = { Text(Strings.showcaseHeight(language)) },
                 placeholder = { Text("e.g. 2.10") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(onNext = { weightFocus.requestFocus() })
             )
 
             // ── Weight input ──────────────────────────────────────
             OutlinedTextField(
                 value = weightText,
                 onValueChange = { weightText = it.replace(',', '.') },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(weightFocus),
                 label = { Text(Strings.showcaseWeight(language)) },
                 placeholder = { Text("e.g. 120.5") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(onNext = { atkFocus.requestFocus() })
             )
 
             // ── IV inputs (optional) ──────────────────────────────
@@ -433,10 +456,16 @@ fun ShowcaseScreen(
                             atkIvText = newValue
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(atkFocus),
                     label = { Text(Strings.ivAtkLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { defFocus.requestFocus() })
                 )
                 OutlinedTextField(
                     value = defIvText,
@@ -445,10 +474,16 @@ fun ShowcaseScreen(
                             defIvText = newValue
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(defFocus),
                     label = { Text(Strings.ivDefLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { hpFocus.requestFocus() })
                 )
                 OutlinedTextField(
                     value = hpIvText,
@@ -457,10 +492,18 @@ fun ShowcaseScreen(
                             hpIvText = newValue
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(hpFocus),
                     label = { Text(Strings.ivHpLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = {
+                        focusManager.clearFocus()
+                    })
                 )
             }
 

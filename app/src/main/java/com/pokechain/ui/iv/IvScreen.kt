@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,12 +21,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +61,11 @@ fun IvScreen(
     val typeProvider = remember { PokemonTypeProvider() }
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
+    val focusManager = LocalFocusManager.current
+    val cpFocus = remember { FocusRequester() }
+    val atkFocus = remember { FocusRequester() }
+    val defFocus = remember { FocusRequester() }
+    val staFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
     var searchText by remember { mutableStateOf(TextFieldValue("")) }
@@ -309,10 +319,16 @@ fun IvScreen(
                     cpText = it
                     hasCalculated = false
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(cpFocus),
                 label = { Text(Strings.ivCpLabel(language)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(onNext = { atkFocus.requestFocus() })
             )
 
             // ── IV inputs ─────────────────────────────────────────
@@ -328,10 +344,16 @@ fun IvScreen(
                             hasCalculated = false
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(atkFocus),
                     label = { Text(Strings.ivAtkLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { defFocus.requestFocus() })
                 )
                 OutlinedTextField(
                     value = defIvText,
@@ -341,10 +363,16 @@ fun IvScreen(
                             hasCalculated = false
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(defFocus),
                     label = { Text(Strings.ivDefLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { staFocus.requestFocus() })
                 )
                 OutlinedTextField(
                     value = staIvText,
@@ -354,10 +382,19 @@ fun IvScreen(
                             hasCalculated = false
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(staFocus),
                     label = { Text(Strings.ivHpLabel(language)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = {
+                        performCalculation()
+                        focusManager.clearFocus()
+                    })
                 )
             }
 

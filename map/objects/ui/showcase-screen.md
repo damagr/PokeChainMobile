@@ -17,6 +17,7 @@ Species size data comes from the bundled `ShowcaseDataProvider` (per-form base/m
 
 - `ShowcaseScreen` (`ui/showcase/ShowcaseScreen.kt`): provider `ShowcaseDataProvider(context)`, species search by name/#dex via `PokemonTypeProvider`, form dropdown from `showcaseProvider.getForms(dex)`, sprite + base/max/XXL info card, height/weight inputs and optional IVs.
 - The result is **live** (`ShowcaseCalculator.calculate` derived from inputs; no Calculate button), matching pokexperience.com/showcase. No shiny toggle. Result card shows total `/1178`, XXL/XXS badges, tier, breakdown, ×base ratio, capped warning with species maxima and copy score.
+- Teclado: `ImeAction.Next` salta Altura → Peso → IV Ataque → IV Defensa → IV Salud; Intro en el último (`ImeAction.Done`) cierra el teclado (el cálculo ya es en vivo).
 - Scanner launch sets `ScannerMode.SHOWCASE` and starts `ScreenScannerService`; the chip shows a provisional score from the card and updates with IVs after appraisal.
 
 ## Connected to
