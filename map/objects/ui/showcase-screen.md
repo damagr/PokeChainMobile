@@ -1,0 +1,42 @@
+---
+type: object
+cluster: ui
+universe: live
+status: verified
+entity: app/src/main/java/com/pokechain/ui/showcase/ShowcaseScreen.kt:49
+---
+# ShowcaseScreen (Calculadora de Exhibición)
+
+Manual Showcase score screen: pick species/form, enter height and weight (and optional IVs), get total 0–1178, XXL/XXS badges, per-component breakdown and tier, plus copy and live-scanner entry.
+
+## Why this shape
+
+Species size data comes from the bundled `ShowcaseDataProvider` (per-form base/max height/weight), so the screen resolves the selected form and calls the pure `ShowcaseCalculator`. Form suffix is extracted from `speciesId` when searching (e.g. `pikachu_libre`). The same provider/scorer power the scanner's Showcase mode, keeping manual and live results consistent.
+
+## Shape
+
+- `ShowcaseScreen` (`ui/showcase/ShowcaseScreen.kt`): provider `ShowcaseDataProvider(context)`, species search by name/#dex via `PokemonTypeProvider`, form dropdown from `showcaseProvider.getForms(dex)`, sprite + base/max/XXL info card, height/weight inputs and optional IVs.
+- The result is **live** (`ShowcaseCalculator.calculate` derived from inputs; no Calculate button), matching pokexperience.com/showcase. No shiny toggle. Result card shows total `/1178`, XXL/XXS badges, tier, breakdown, ×base ratio, capped warning with species maxima and copy score.
+- Scanner launch sets `ScannerMode.SHOWCASE` and starts `ScreenScannerService`; the chip shows a provisional score from the card and updates with IVs after appraisal.
+
+## Connected to
+
+- **consumes:** [showcase-calculator.md](../data-pipeline/showcase-calculator.md), [showcase-data-provider.md](../data-pipeline/showcase-data-provider.md), [screen-scanner-service.md](../data-pipeline/screen-scanner-service.md).
+- **used by:** `MainScreen.kt:169` route `Screen.SHOWCASE`; `HomeScreen` card.
+
+## If you change this
+
+- **Hits:** manual live Showcase inputs/results/badges/copy, form picker/info card, scanner start; formula calls if calculator changes.
+- **Does not hit:** IV calculator, scanner service flow internals, ranking screens.
+
+## Surfaces
+
+| Surface | Role |
+|---|---|
+| user | manual inputs, result, copy, scanner start |
+| `ScreenScannerService` | launched from here |
+
+## See
+
+- Source: `app/src/main/java/com/pokechain/ui/showcase/ShowcaseScreen.kt`
+- Guide: [README.md](../../../README.md)
