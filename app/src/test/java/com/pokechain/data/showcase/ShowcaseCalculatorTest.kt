@@ -106,4 +106,44 @@ class ShowcaseCalculatorTest {
         val r = ShowcaseCalculator.calculate(size, 2.0, 25.0)
         assertEquals(1128, r.total)
     }
+
+    // ── Size-locked forms (Pumpkaboo / Gourgeist, like the website) ──
+
+    @Test
+    fun `size-locked super form is always XXL even below 1_5x base`() {
+        // Pumpkaboo Super Size: base 0.8, max 0.8 -> ratio 0.75/0.8 = 0.94
+        val superSize = SpeciesSize(
+            baseHeight = 0.8, baseWeight = 15.0, maxHeight = 0.8,
+            isSizeLocked = true, isSuperSize = true
+        )
+        val r = ShowcaseCalculator.calculate(superSize, 0.75, 16.18, 11, 5, 12)
+        assertTrue(r.isXXL)
+        assertEquals(178, r.xxlPts)
+        assertEquals(1067, r.total) // website / screenshot Pumpkaboo
+        assertFalse(r.isXXS)
+    }
+
+    @Test
+    fun `size-locked non-super form is not XXL`() {
+        // Pumpkaboo Large: 0.5 m base, 0.6 m max
+        val large = SpeciesSize(
+            baseHeight = 0.5, baseWeight = 7.5, maxHeight = 0.6,
+            isSizeLocked = true, isSuperSize = false
+        )
+        val r = ShowcaseCalculator.calculate(large, 0.55, 8.0)
+        assertFalse(r.isXXL)
+        assertEquals(0, r.xxlPts)
+        assertFalse(r.isXXS)
+    }
+
+    @Test
+    fun `size-locked form ignores weight above max for capped flag`() {
+        val superSize = SpeciesSize(
+            baseHeight = 0.8, baseWeight = 15.0, maxHeight = 0.8,
+            isSizeLocked = true, isSuperSize = true
+        )
+        val r = ShowcaseCalculator.calculate(superSize, 0.75, 99.0)
+        assertFalse(r.capped) // website: capped = f>a || (r>o && !sizeLocked)
+        assertEquals(150.0, r.weightPts, 0.01)
+    }
 }

@@ -60,6 +60,26 @@ enum class ScannerMode { IV, SHOWCASE }
  */
 enum class ScanStage { LOOKING_POKEMON, POKEMON_READ, IV_READ }
 
+/**
+ * Agrupa filas cubiertas consecutivas en bandas (hueco máximo [maxGap]) y
+ * descarta las que no alcanzan [minHeight]. Pura para tests JVM.
+ */
+internal fun groupBarBands(rows: List<Int>, minHeight: Int, maxGap: Int = 4): List<Pair<Int, Int>> {
+    val groups = mutableListOf<Pair<Int, Int>>()
+    var start = -1
+    var prev = -1
+    for (y in rows) {
+        if (start < 0) start = y
+        else if (y - prev > maxGap) {
+            groups.add(start to prev)
+            start = y
+        }
+        prev = y
+    }
+    if (start >= 0) groups.add(start to prev)
+    return groups.filter { (a, b) -> b - a >= minHeight }
+}
+
 /** Estado compartido entre el servicio de escaneo y la UI (Calc. IV / Exhibición). */
 object ScannerState {
     val isRunning = MutableStateFlow(false)
@@ -109,10 +129,10 @@ object ScannerState {
     /** Índice de la forma seleccionada dentro de [formKeys]. */
     val formIndex = MutableStateFlow(0)
 
-    /** Publica las formas de una especie y reinicia la selección. */
-    fun setForms(keys: List<String>) {
+    /** Publica las formas; [selectedIndex] permite arrancar en la forma medida. */
+    fun setForms(keys: List<String>, selectedIndex: Int = 0) {
         formKeys.value = keys
-        formIndex.value = 0
+        formIndex.value = selectedIndex.coerceIn(0, (keys.size - 1).coerceAtLeast(0))
     }
 
     /**

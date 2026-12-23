@@ -8,11 +8,16 @@ import kotlinx.serialization.json.Json
 
 /**
  * Per-form size data: [pokedexHeight(m), pokedexWeight(kg), maxHeight(m)].
+ *
+ * [isSizeLocked] marks Pumpkaboo/Gourgeist forms: size is a form class rather
+ * than a height spread (Super Size is always XXL, weight never caps the input).
  */
 data class SpeciesSize(
     val baseHeight: Double,
     val baseWeight: Double,
-    val maxHeight: Double
+    val maxHeight: Double,
+    val isSizeLocked: Boolean = false,
+    val isSuperSize: Boolean = false
 ) {
     /** Derived maximum weight for this species. */
     val maxWeight: Double get() = baseWeight * (maxHeight / baseHeight + 0.5)
@@ -86,7 +91,18 @@ class ShowcaseDataProvider private constructor(
         val entry = data[dex.toString()] ?: return null
         val forms = entry.forms
         if (forms.isEmpty()) return null
-        if (entry.isUniform || forms.size == 1) {
+        if (forms.size == 1) {
+            val key = forms.keys.first()
+            return SpeciesFormEntry(dex, entry.name, forms.values.first(), key)
+        }
+        // Pumpkaboo/Gourgeist: la forma ES la clase de tamaño y se decide por
+        // la banda de altura, no por cercanía de base/peso.
+        SIZE_BANDS[dex]?.let { bands ->
+            val key = bands.firstOrNull { (_, _, hi) -> heightM < hi }?.first
+                ?: bands.last().first
+            forms[key]?.let { return SpeciesFormEntry(dex, entry.name, it, key) }
+        }
+        if (entry.isUniform) {
             val key = forms.keys.first()
             return SpeciesFormEntry(dex, entry.name, forms.values.first(), key)
         }
@@ -148,6 +164,25 @@ class ShowcaseDataProvider private constructor(
         private const val DEFAULT_FORM_KEY = ""
         private val json = Json { ignoreUnknownKeys = true }
 
+        /** Especies cuya forma es la clase de tamaño (Pumpkaboo/Gourgeist). */
+        private val SIZE_LOCKED_DEX = setOf(710, 711)
+
+        /** Bandas [forma, min m, max m) que usa la web para esas especies. */
+        private val SIZE_BANDS: Map<Int, List<Triple<String, Double, Double>>> = mapOf(
+            710 to listOf(
+                Triple("small", 0.3, 0.4),
+                Triple("average", 0.4, 0.5),
+                Triple("large", 0.5, 0.6),
+                Triple("super", 0.6, 0.8),
+            ),
+            711 to listOf(
+                Triple("small", 0.7, 0.9),
+                Triple("average", 0.9, 1.1),
+                Triple("large", 1.1, 1.4),
+                Triple("super", 1.4, 1.7),
+            ),
+        )
+
         private fun loadFromAssets(context: Context): Map<String, SpeciesFormData> =
             try {
                 parse(context.assets.open("showcase_data.json")
@@ -159,9 +194,16 @@ class ShowcaseDataProvider private constructor(
         private fun parse(text: String): Map<String, SpeciesFormData> =
             try {
                 json.decodeFromString<Map<String, ShowcaseFileEntry>>(text)
-                    .mapValues { (_, e) ->
-                        val forms = e.forms.mapValues { (_, v) ->
-                            SpeciesSize(v[0], v[1], v[2])
+                    .mapValues { (dexKey, e) ->
+                        val locked = dexKey.toIntOrNull() in SIZE_LOCKED_DEX
+                        val forms = e.forms.mapValues { (formKey, v) ->
+                            SpeciesSize(
+                                baseHeight = v[0],
+                                baseWeight = v[1],
+                                maxHeight = v[2],
+                                isSizeLocked = locked,
+                                isSuperSize = locked && formKey == "super"
+                            )
                         }
                         val sizes = forms.values.toList()
                         val isUniform = sizes.isEmpty() || sizes.all {

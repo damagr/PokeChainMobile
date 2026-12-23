@@ -30,6 +30,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.pokechain.data.dialgadex.NameTranslator
 import com.pokechain.data.dialgadex.PokemonTypeEntry
 import com.pokechain.data.dialgadex.PokemonTypeProvider
@@ -60,6 +62,8 @@ fun ShowcaseScreen(
     var searchText by remember { mutableStateOf(TextFieldValue("")) }
     var showDropdown by remember { mutableStateOf(false) }
     var selectedEntry by remember { mutableStateOf<PokemonTypeEntry?>(null) }
+    var selectedFormKey by remember { mutableStateOf("") }
+    var formMenuExpanded by remember { mutableStateOf(false) }
     var isLoadingTypes by remember { mutableStateOf(true) }
     var typeLoadError by remember { mutableStateOf<String?>(null) }
 
@@ -69,12 +73,6 @@ fun ShowcaseScreen(
     var atkIvText by remember { mutableStateOf("") }
     var defIvText by remember { mutableStateOf("") }
     var hpIvText by remember { mutableStateOf("") }
-
-    // ── Results state ─────────────────────────────────────────────
-    var result by remember { mutableStateOf<ShowcaseResult?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var hasCalculated by remember { mutableStateOf(false) }
-    var speciesName by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         try {
@@ -89,9 +87,21 @@ fun ShowcaseScreen(
         }
     }
 
-    val suggestions = remember(searchText.text, typeProvider.isLoaded) {
+    val normalizedQuery = searchText.text.trim().trimStart('#')
+    val suggestions = remember(normalizedQuery, typeProvider.isLoaded, language) {
         if (!typeProvider.isLoaded) emptyList()
-        else typeProvider.searchAll(searchText.text, translator, language).take(30)
+        else typeProvider.searchAll(normalizedQuery, translator, language).take(30)
+    }
+
+    val forms = selectedEntry?.let { showcaseProvider.getForms(it.dex) }.orEmpty()
+    val sizeEntry = selectedEntry?.let { showcaseProvider.getSize(it.dex, selectedFormKey) }
+
+    fun resetInputs() {
+        heightText = ""
+        weightText = ""
+        atkIvText = ""
+        defIvText = ""
+        hpIvText = ""
     }
 
     // ── Escáner en vivo (lectura de pantalla de Pokémon GO) ───────
@@ -127,47 +137,45 @@ fun ShowcaseScreen(
         }
     }
 
-    fun performCalculation() {
-        errorMessage = null
-        result = null
-
-        val entry = selectedEntry
-        if (entry == null) {
-            errorMessage = Strings.showcaseEnterValid(language)
-            return
-        }
-
-        val height = heightText.toDoubleOrNull()
-        val weight = weightText.toDoubleOrNull()
-        if (height == null || weight == null || height <= 0 || weight <= 0) {
-            errorMessage = Strings.showcaseEnterValid(language)
-            return
-        }
-
-        // Extract form suffix from speciesId (e.g. "pikachu_libre" → "libre")
-        val formSuffix = entry.speciesId.substringAfter("_", "").ifEmpty { null }
-        val sizeEntry = showcaseProvider.getSize(entry.dex, formSuffix)
-        if (sizeEntry == null) {
-            errorMessage = Strings.showcaseNoData(language)
-            return
-        }
-
-        speciesName = sizeEntry.name
-
-        val atk = atkIvText.toIntOrNull()
-        val def = defIvText.toIntOrNull()
-        val hp = hpIvText.toIntOrNull()
-        val haveAllIvs = atk != null && def != null && hp != null
-
-        result = ShowcaseCalculator.calculate(
+    // ── Live calculation — same rules as pokexperience.com/showcase ──
+    val height = heightText.replace(',', '.').toDoubleOrNull()
+    val weight = weightText.replace(',', '.').toDoubleOrNull()
+    val atkIv = atkIvText.toIntOrNull()
+    val defIv = defIvText.toIntOrNull()
+    val hpIv = hpIvText.toIntOrNull()
+    val haveAllIvs = atkIv != null && defIv != null && hpIv != null
+    val liveResult: ShowcaseResult? = if (
+        sizeEntry != null && height != null && weight != null && height > 0 && weight > 0
+    ) {
+        ShowcaseCalculator.calculate(
             size = sizeEntry.size,
             inputHeight = height,
             inputWeight = weight,
-            atkIv = if (haveAllIvs) atk else null,
-            defIv = if (haveAllIvs) def else null,
-            hpIv = if (haveAllIvs) hp else null
+            atkIv = if (haveAllIvs) atkIv else null,
+            defIv = if (haveAllIvs) defIv else null,
+            hpIv = if (haveAllIvs) hpIv else null
         )
-        hasCalculated = true
+    } else null
+
+    fun selectEntry(entry: PokemonTypeEntry) {
+        val name = entry.displayName(language, translator)
+        searchText = TextFieldValue(name, selection = TextRange(name.length))
+        selectedEntry = entry
+        val available = showcaseProvider.getForms(entry.dex)
+        val suffix = entry.speciesId.substringAfter('_', "")
+        selectedFormKey = if (suffix.isNotEmpty() && suffix in available) suffix
+            else available.firstOrNull() ?: ""
+        formMenuExpanded = false
+        showDropdown = false
+        resetInputs()
+    }
+
+    fun clearSelection() {
+        searchText = TextFieldValue("")
+        selectedEntry = null
+        selectedFormKey = ""
+        formMenuExpanded = false
+        resetInputs()
     }
 
     Scaffold(
@@ -216,14 +224,8 @@ fun ShowcaseScreen(
                         searchText = newValue
                         showDropdown = true
                         selectedEntry = null
-                        heightText = ""
-                        weightText = ""
-                        atkIvText = ""
-                        defIvText = ""
-                        hpIvText = ""
-                        result = null
-                        hasCalculated = false
-                        errorMessage = null
+                        selectedFormKey = ""
+                        resetInputs()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -232,18 +234,7 @@ fun ShowcaseScreen(
                     singleLine = true,
                     trailingIcon = {
                         if (searchText.text.isNotEmpty()) {
-                            IconButton(onClick = {
-                                searchText = TextFieldValue("")
-                                selectedEntry = null
-                                heightText = ""
-                                weightText = ""
-                                atkIvText = ""
-                                defIvText = ""
-                                hpIvText = ""
-                                result = null
-                                hasCalculated = false
-                                errorMessage = null
-                            }) {
+                            IconButton(onClick = { clearSelection() }) {
                                 Icon(Icons.Default.Clear, contentDescription = "Clear")
                             }
                         }
@@ -264,20 +255,7 @@ fun ShowcaseScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            onClick = {
-                                val name = entry.displayName(language, translator)
-                                searchText = TextFieldValue(name, selection = TextRange(name.length))
-                                selectedEntry = entry
-                                showDropdown = false
-                                heightText = ""
-                                weightText = ""
-                                atkIvText = ""
-                                defIvText = ""
-                                hpIvText = ""
-                                result = null
-                                hasCalculated = false
-                                errorMessage = null
-                            }
+                            onClick = { selectEntry(entry) }
                         )
                     }
                 }
@@ -303,13 +281,123 @@ fun ShowcaseScreen(
                 }
             }
 
+            // ── Species card: sprite, form, base/max size ─────────
+            if (selectedEntry != null && sizeEntry != null) {
+                val size = sizeEntry.size
+                val displayName = selectedEntry!!.displayName(language, translator)
+                val form = selectedFormKey
+                val spriteUrl = typeProvider.resolveSpriteUrl(
+                    selectedEntry!!.dex,
+                    selectedEntry!!.name,
+                    spriteFormName(form),
+                    false
+                )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context).data(spriteUrl).crossfade(true).build(),
+                            contentDescription = displayName,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "$displayName  #${selectedEntry!!.dex}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (forms.size > 1) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = Strings.showcaseForm(language),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Box {
+                                        OutlinedButton(onClick = { formMenuExpanded = true }) {
+                                            Text(
+                                                Strings.showcaseFormName(language, form),
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        DropdownMenu(
+                                            expanded = formMenuExpanded,
+                                            onDismissRequest = { formMenuExpanded = false }
+                                        ) {
+                                            forms.forEach { key ->
+                                                DropdownMenuItem(
+                                                    text = { Text(Strings.showcaseFormName(language, key)) },
+                                                    onClick = {
+                                                        selectedFormKey = key
+                                                        formMenuExpanded = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "${Strings.showcaseBase(language)} %.2f m · %.1f kg".format(
+                                    size.baseHeight, size.baseWeight
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${Strings.showcaseMaxSize(language)} %.2f m · %.1f kg".format(
+                                    size.maxHeight, size.maxWeight
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (size.isSizeLocked) {
+                                Text(
+                                    text = if (size.isSuperSize) Strings.showcaseAlwaysXxl(language)
+                                           else Strings.showcaseSizeLocked(language),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Text(
+                                    text = "${Strings.showcaseXxlFrom(language)} %.2f m".format(
+                                        size.baseHeight * 1.5
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (selectedEntry != null && forms.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = Strings.showcaseNoData(language),
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
             // ── Height input ──────────────────────────────────────
             OutlinedTextField(
                 value = heightText,
-                onValueChange = {
-                    heightText = it.replace(',', '.')
-                    hasCalculated = false
-                },
+                onValueChange = { heightText = it.replace(',', '.') },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(Strings.showcaseHeight(language)) },
                 placeholder = { Text("e.g. 2.10") },
@@ -320,10 +408,7 @@ fun ShowcaseScreen(
             // ── Weight input ──────────────────────────────────────
             OutlinedTextField(
                 value = weightText,
-                onValueChange = {
-                    weightText = it.replace(',', '.')
-                    hasCalculated = false
-                },
+                onValueChange = { weightText = it.replace(',', '.') },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(Strings.showcaseWeight(language)) },
                 placeholder = { Text("e.g. 120.5") },
@@ -346,7 +431,6 @@ fun ShowcaseScreen(
                     onValueChange = { newValue ->
                         if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
                             atkIvText = newValue
-                            hasCalculated = false
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -359,7 +443,6 @@ fun ShowcaseScreen(
                     onValueChange = { newValue ->
                         if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
                             defIvText = newValue
-                            hasCalculated = false
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -372,7 +455,6 @@ fun ShowcaseScreen(
                     onValueChange = { newValue ->
                         if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
                             hpIvText = newValue
-                            hasCalculated = false
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -382,39 +464,40 @@ fun ShowcaseScreen(
                 )
             }
 
-            // ── Calculate button ──────────────────────────────────
-            Button(
-                onClick = { performCalculation() },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = selectedEntry != null && !isLoadingTypes
-            ) {
-                Text(Strings.showcaseCalculate(language))
-            }
-
-            // ── Error message ─────────────────────────────────────
-            errorMessage?.let { msg ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
+            // ── Result (live) ─────────────────────────────────────
+            if (liveResult != null && sizeEntry != null) {
+                ShowcaseResultCard(
+                    result = liveResult,
+                    speciesName = selectedEntry?.displayName(language, translator) ?: sizeEntry.name,
+                    language = language
+                )
+            } else {
+                Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = msg,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium
+                        text = Strings.showcasePrompt(language),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // ── Result ────────────────────────────────────────────
-            if (hasCalculated && result != null) {
-                ShowcaseResultCard(result = result!!, speciesName = speciesName, language = language)
-            }
-
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+private fun spriteFormName(formKey: String): String = when (formKey) {
+    "", "small", "average", "large", "super" -> "Normal"
+    "alolan" -> "Alolan"
+    "galarian" -> "Galarian"
+    "hisuian" -> "Hisuian"
+    "paldean" -> "Paldean"
+    "mega" -> "Mega"
+    "mega-x", "mega_x" -> "Mega X"
+    "mega-y", "mega_y" -> "Mega Y"
+    else -> formKey.split('-', '_').joinToString(" ") { part ->
+        part.replaceFirstChar { c -> c.uppercaseChar().toString() }
     }
 }
 
@@ -547,25 +630,17 @@ private fun ShowcaseResultCard(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Text(
+                text = "${"%.2f".format(result.ratio)} ${Strings.showcaseRatio(language)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (result.capped) {
                 Text(
-                    text = "${"%.2f".format(result.ratio)} ${Strings.showcaseRatio(language)}",
+                    text = Strings.showcaseCapped(language, result.maxH, result.maxW),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFFBBF24) // amber-400
                 )
-                if (result.capped) {
-                    Text(
-                        text = when (language) {
-                            AppLanguage.EN -> "Capped at species max"
-                            AppLanguage.ES -> "Limitado al máximo de la especie"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFBBF24) // amber-400
-                    )
-                }
             }
 
             // ── Copy score (GO name) ────────────────────────────────

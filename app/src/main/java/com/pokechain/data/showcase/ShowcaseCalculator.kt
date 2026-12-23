@@ -41,8 +41,13 @@ object ShowcaseCalculator {
         val ivPts = if (haveIvs) 50.0 * (atkIv!! + defIv!! + hpIv!!) / 45.0 else 0.0
 
         val heightRatio = cappedHeight / size.baseHeight
-        val isXXL = heightRatio >= 1.5
+        // Size-locked forms (Pumpkaboo/Gourgeist): only Super Size is XXL and
+        // weight above max is not treated as capped.
+        val isXXL = if (size.isSizeLocked) size.isSuperSize else heightRatio >= 1.5
         val xxlPts = if (isXXL) 178 else 0
+        val isXXS = !size.isSizeLocked && heightRatio < 0.5
+        val capped = inputHeight > size.maxHeight ||
+            (inputWeight > maxWeight && !size.isSizeLocked)
 
         val total = (heightPts + weightPts + ivPts + xxlPts).roundToInt()
 
@@ -54,9 +59,9 @@ object ShowcaseCalculator {
             haveIvs = haveIvs,
             xxlPts = xxlPts,
             isXXL = isXXL,
-            isXXS = heightRatio < 0.5,
+            isXXS = isXXS,
             ratio = heightRatio,
-            capped = inputHeight > size.maxHeight || inputWeight > maxWeight,
+            capped = capped,
             maxH = size.maxHeight,
             maxW = maxWeight
         )

@@ -108,4 +108,35 @@ class ShowcaseDataProviderTest {
     fun `clases de tamaño sin forma base se publican todas (Pumpkaboo)`() {
         assertEquals(listOf("average", "small", "large", "super"), provider.getForms(710))
     }
+
+    // ── Web bandas size-locked (capturas 090635/090638) ───────────
+
+    @Test
+    fun `Pumpkaboo 0_75m 16_18kg usa Super Size y puntua como la web`() {
+        val e = provider.getSizeByMeasurements(710, 0.75, 16.18)
+        assertNotNull(e)
+        assertEquals("super", e!!.formKey)
+        assertEquals(true, e.size.isSizeLocked)
+        assertEquals(true, e.size.isSuperSize)
+        val calc = ShowcaseCalculator.calculate(e.size, 0.75, 16.18, 11, 5, 12)
+        assertEquals(1067, calc.total)
+        assertEquals(true, calc.isXXL)
+    }
+
+    @Test
+    fun `Gourgeist elige por bandas de altura`() {
+        assertEquals("small", provider.getSizeByMeasurements(711, 0.75, 9.0)?.formKey)
+        assertEquals("average", provider.getSizeByMeasurements(711, 0.95, 12.0)?.formKey)
+        assertEquals("large", provider.getSizeByMeasurements(711, 1.20, 14.0)?.formKey)
+        assertEquals("super", provider.getSizeByMeasurements(711, 1.50, 30.0)?.formKey)
+    }
+
+    @Test
+    fun `calculos de las capturas coinciden con la web`() {
+        // IVs estimados de las barras en las capturas 090608/619/652/711
+        assertEquals(1052, ShowcaseCalculator.calculate(provider.getSize(50, "")!!.size, 0.36, 1.56, 4, 14, 15).total)
+        assertEquals(1052, ShowcaseCalculator.calculate(provider.getSize(280, "")!!.size, 0.68, 9.35, 5, 10, 6).total)
+        assertEquals(1082, ShowcaseCalculator.calculate(provider.getSize(443, "")!!.size, 1.33, 39.75, 5, 14, 6).total)
+        assertEquals(1056, ShowcaseCalculator.calculate(provider.getSize(28, "")!!.size, 1.59, 44.77, 15, 15, 15).total)
+    }
 }

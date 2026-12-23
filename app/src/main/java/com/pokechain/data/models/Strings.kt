@@ -233,6 +233,45 @@ object Strings {
     fun showcaseExcellent(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Excellent — wins most showcases"; AppLanguage.ES -> "Excelente — gana la mayoría" }
     fun showcaseGood(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Good — competitive"; AppLanguage.ES -> "Bueno — competitivo" }
     fun showcaseBelow(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Below par — XXL height wins"; AppLanguage.ES -> "Por debajo — la altura XXL gana" }
+    fun showcasePrompt(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "Pick a Pokémon and enter its height & weight to score it."
+        AppLanguage.ES -> "Elige un Pokémon e introduce altura y peso para puntuarlo."
+    }
+    fun showcaseForm(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Form"; AppLanguage.ES -> "Forma" }
+    fun showcaseBase(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Base"; AppLanguage.ES -> "Base" }
+    fun showcaseMaxSize(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max"; AppLanguage.ES -> "Máx." }
+    fun showcaseXxlFrom(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "XXL from"; AppLanguage.ES -> "XXL desde" }
+    fun showcaseAlwaysXxl(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "Super Size is always XXL"
+        AppLanguage.ES -> "Tamaño extragrande es siempre XXL"
+    }
+    fun showcaseSizeLocked(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "Size-locked form (size is the form)"
+        AppLanguage.ES -> "Forma por tamaño (el tamaño es la forma)"
+    }
+    fun showcaseCapped(lang: AppLanguage, maxH: Double, maxW: Double) = when (lang) {
+        AppLanguage.EN -> "Input above this species' maximum (%.2f m / %.1f kg) — scored at the cap."
+        AppLanguage.ES -> "Valor por encima del máximo de la especie (%.2f m / %.1f kg) — puntuado en el límite."
+    }.format(maxH, maxW)
+    fun showcaseFormName(lang: AppLanguage, key: String): String = when (key) {
+        "" -> "Normal"
+        "small" -> if (lang == AppLanguage.EN) "Small" else "Pequeño"
+        "average" -> if (lang == AppLanguage.EN) "Average" else "Mediano"
+        "large" -> if (lang == AppLanguage.EN) "Large" else "Grande"
+        "super" -> if (lang == AppLanguage.EN) "Super Size" else "Tamaño extragrande"
+        "10" -> if (lang == AppLanguage.EN) "10% Forme" else "Forma 10%"
+        "50" -> if (lang == AppLanguage.EN) "50% Forme" else "Forma 50%"
+        "alolan" -> if (lang == AppLanguage.EN) "Alolan" else "Alola"
+        "galarian" -> if (lang == AppLanguage.EN) "Galarian" else "Galar"
+        "hisuian" -> if (lang == AppLanguage.EN) "Hisuian" else "Hisui"
+        "paldean" -> if (lang == AppLanguage.EN) "Paldean" else "Paldea"
+        "mega" -> "Mega"
+        "mega-x" -> "Mega X"
+        "mega-y" -> "Mega Y"
+        else -> key.split('-', '_').joinToString(" ") { part ->
+            part.replaceFirstChar { c -> c.uppercaseChar().toString() }
+        }
+    }
 
     // ── Pokédex PvP / PvE ───────────────────────────────────────
     fun pvpLeagues(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Leagues & Cups"; AppLanguage.ES -> "Ligas y Copas" }

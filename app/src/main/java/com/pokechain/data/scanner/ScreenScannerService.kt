@@ -121,18 +121,26 @@ class ScreenScannerService : Service() {
     private var lastSpeciesCheckMs = 0L
     // Dex para el que se publicaron las formas (evita resetear la selección del usuario)
     private var formsForDex: Int? = null
+    private var formsFromMeasurements = false
 
     private fun resetFlow() {
         ScannerState.resetFlow()
         confirmedIvs = null
         formsForDex = null
+        formsFromMeasurements = false
     }
 
-    /** Publica las formas de la especie leída para el toggle ⇄ del chip. */
-    private fun updateFormsForDex(dex: Int?) {
-        if (formsForDex == dex) return
+    /** Publica las formas de la especie leída; si hay medidas, arranca en la clase de tamaño medida. */
+    private fun updateFormsForDex(dex: Int?, heightM: Double? = null, weightKg: Double? = null) {
+        val haveDims = heightM != null && weightKg != null
+        if (formsForDex == dex && (!haveDims || formsFromMeasurements)) return
         formsForDex = dex
-        ScannerState.setForms(dex?.let { showcaseProvider.getForms(it) } ?: emptyList())
+        val keys = dex?.let { showcaseProvider.getForms(it) } ?: emptyList()
+        val measuredKey = if (dex != null && haveDims) {
+            showcaseProvider.getSizeByMeasurements(dex, heightM!!, weightKg!!)?.formKey
+        } else null
+        ScannerState.setForms(keys, keys.indexOf(measuredKey).coerceAtLeast(0))
+        formsFromMeasurements = haveDims
     }
 
     private suspend fun processFrame(bmp: Bitmap, mask: android.graphics.Rect?) {
@@ -184,12 +192,18 @@ class ScreenScannerService : Service() {
         overlay?.update(merged)
 
         if (confirmCount >= 2) {
+            updateFormsForDex(merged.dex, merged.heightM, merged.weightKg)
+            if (ScannerState.mode == ScannerMode.SHOWCASE) {
+                // Provisional con los datos de la ficha (0 IVs): no añade lecturas.
+                val scored = merged.copy(showcaseTotal = showcaseTotal(merged))
+                ScannerState.lastResult.value = scored
+                overlay?.update(scored)
+            }
             ScannerState.stage.value = ScanStage.POKEMON_READ
             ScannerState.reading.value = false
             confirmCount = 0
             candidateIdentity = null
             ScannerState.needsCard.value = false
-            updateFormsForDex(merged.dex)
         }
     }
 
@@ -208,13 +222,14 @@ class ScreenScannerService : Service() {
                     if (now - lastDimsOcrMs >= OCR_INTERVAL_MS) {
                         lastDimsOcrMs = now
                         val merged = current.mergeWith(analyzer.analyzeLooking(bmp, mask))
-                        ScannerState.lastResult.value = merged
+                        val published = merged.copy(showcaseTotal = showcaseTotal(merged))
+                        ScannerState.lastResult.value = published
                         // Dims leídas: el flujo vuelve a pedir la Valoración
                         if (merged.heightM != null && merged.weightKg != null) {
                             ScannerState.needsCard.value = false
                         }
-                        updateFormsForDex(merged.dex)
-                        overlay?.update(merged)
+                        updateFormsForDex(merged.dex, merged.heightM, merged.weightKg)
+                        overlay?.update(published)
                         return
                     }
                 }
@@ -291,7 +306,8 @@ class ScreenScannerService : Service() {
                     overlay?.update(null)
                     return
                 }
-                updateFormsForDex(looking.dex)
+                val cur = ScannerState.lastResult.value
+                updateFormsForDex(looking.dex, cur?.heightM, cur?.weightKg)
             }
             publishIvs(ivs, bmp, mask)
             confirmedIvs = ivs
@@ -310,7 +326,8 @@ class ScreenScannerService : Service() {
                     overlay?.update(null)
                     return
                 }
-                updateFormsForDex(looking.dex)
+                val cur = ScannerState.lastResult.value
+                updateFormsForDex(looking.dex, cur?.heightM, cur?.weightKg)
             }
         }
         // Sin OCR continuo: solo readBars barato para detectar cambios de IVs

@@ -166,16 +166,7 @@ class FrameAnalyzer(context: Context) {
         val rows = coveredBarRows(bmp, maskRect)
         val h = bmp.height
         val minH = (5.0 * h / 2400).toInt()
-        val bands = mutableListOf<Pair<Int, Int>>()
-        var start = -1
-        var prev = -1
-        for (y in rows) {
-            if (start < 0) start = y
-            else if (y - prev > 4) { bands.add(start to prev); start = y }
-            prev = y
-        }
-        if (start >= 0) bands.add(start to prev)
-        val barBands = bands.filter { (a, b) -> b - a >= minH }
+        val barBands = groupBarBands(rows, minH)
         if (barBands.size != 3) return null
 
         val w = bmp.width
@@ -235,7 +226,7 @@ class FrameAnalyzer(context: Context) {
         // Geometría calibrada (relativo a la pantalla)
         const val TRACK_START_REL = 0.1204  // x=128/1080
         const val TRACK_END_REL = 0.4648    // x=502/1080
-        const val ZONE_TOP_REL = 0.76       // y
-        const val ZONE_BOTTOM_REL = 0.92    // y
+        const val ZONE_TOP_REL = 0.70        // 0.76 cortaba la primera barra en el layout actual
+        const val ZONE_BOTTOM_REL = 0.90
     }
 }
