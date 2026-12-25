@@ -49,7 +49,7 @@ fun SearchStringCard(searchString: String, language: AppLanguage) {
                     ) {
                         Icon(
                             imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (expanded) "Collapse" else "Expand",
+                            contentDescription = if (expanded) Strings.collapse(language) else Strings.expand(language),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -73,6 +73,30 @@ fun SearchStringCard(searchString: String, language: AppLanguage) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** Cabecera de una cadena generada: título, resumen y tarjeta para copiar (o aviso si no hay nada). */
+@Composable
+fun GeneratedChain(title: String, count: Int, searchString: String, language: AppLanguage) {
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
+        if (count == 0) {
+            // Sin Pokémon la cadena quedaría mal formada: no ofrecerla
+            Text(
+                text = Strings.chainNoMatches(language),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                text = Strings.pveResults(language, count, searchString.length),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            SearchStringCard(searchString = searchString, language = language)
         }
     }
 }

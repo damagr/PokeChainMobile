@@ -7,7 +7,7 @@ entity: app/src/main/java/com/pokechain/ui/components/
 ---
 # Shared components and theme
 
-Reusable Compose pieces and theme used across screens: filter dropdowns/toggles/language selector, Pokémon row, search-string card with copy, error dialog, and Material theme.
+Reusable Compose pieces and theme used across screens: filter chips/toggles/language selector, Pokémon row, search-string card with copy, error dialog, and Material theme.
 
 ## Why this shape
 
@@ -15,10 +15,12 @@ Screens share the same visual/behavior vocabulary (filters, copyable strings, ra
 
 ## Shape
 
-- `FilterBottomSheet.kt`: `ToggleRow` (`:15`), `LanguageSelector` (`:31`), `LeagueDropdown` (`:55`), `FilterDropdown` (`:127`), `PvEFilterDropdown` (`:191`).
+- `FilterBottomSheet.kt`: `ToggleRow` (`:15`), `LanguageSelector` (`:31`), `LeagueDropdown` (`:55`), `PvPFilterChips` (`:128`), `PvEFilterChips` (`:149`).
+- `RankRangeFields.kt`: `parseRankRange` (`:20`, pure), `RankRangeFields` (`:30`), `GenerationProgress` (`:93`); used by PvP/PvE chains.
+- `CopyIconButton.kt`: copy with visual confirmation; used by IV and Showcase.
 - `PokemonRow.kt`: `PokemonRow` (`:18`) clickable card/badge; used by ranking and search lists.
-- `SearchStringCard.kt`: `SearchStringCard` (`:20`) shows generated string + copy button; used by chain/clean screens.
-- `ErrorDialog.kt`: `ErrorDialog` (`:16`); `Theme.kt`: `PokeChainTheme` (`:27`) with light/dark color schemes.
+- `SearchStringCard.kt`: `SearchStringCard` (`:20`) shows generated string + copy button; `GeneratedChain` (`:82`) adds title, count and the no-matches notice.
+- `ErrorDialog.kt`: `ErrorDialog` (`:18`, readable message + retry, technical details only via copy) and `LoadErrorCard` (`:57`); `Theme.kt`: `PokeChainTheme` (`:50`) with light/dark color schemes.
 
 ## Connected to
 

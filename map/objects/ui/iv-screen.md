@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/iv/IvScreen.kt:50
+entity: app/src/main/java/com/pokechain/ui/iv/IvScreen.kt:47
 ---
 # IvScreen
 
@@ -11,14 +11,14 @@ Manual IV calculator UI: pick a Pokémon, enter CP and three IVs, show matching 
 
 ## Why this shape
 
-`findLevel` can return several levels for one CP, so the result card shows the list and lets the user pick one; the projection slider is bounded by the CPM table max (51.0, best buddy) to avoid inverted ranges when a result is 50.5/51.0. Costs and projections call `IvCalculator` directly; the formatted name truncates species names to fit 12 chars (`buildGoName` line 741). The live scanner is started from the same screen.
+`findLevel` can return several levels for one CP, so the result card shows the list and lets the user pick one; the projection slider is bounded by the CPM table max (51.0, best buddy) to avoid inverted ranges when a result is 50.5/51.0. Costs and projections call `IvCalculator` directly; the formatted name truncates species names to fit 12 chars (`buildGoName` line 713). The live scanner is started from the same screen.
 
 ## Shape
 
-- `IvScreen(language, onBack?)` (`:50`); search via `PokemonTypeProvider`/`NameTranslator` (`:55-56`, `:129`); calculate `IvCalculator.findLevel` (`:163`); result card `IvResultCard` (`:435`); projection `calculateAtLevel` (`:470`), `getPowerUpCost` (`:473`); shadow cost toggle; name helper `buildGoName` (`:741`), formatters (`:718`, `:726`, `:752`).
-- Live scanner entry: requests overlay permission + `MediaProjection`, sets `ScannerState.mode = ScannerMode.IV` (`:79`) and calls `ScreenScannerService.start` (`:94`).
+- `IvScreen(language, typeProvider, onBack)` (`:47`), with the shared `PokemonTypeProvider`; calculate `IvCalculator.findLevel` (`:125`); result card `IvResultCard` (`:420`); projection `calculateAtLevel` (`:455`), `getPowerUpCost` (`:458`); shadow cost toggle; name helper `buildGoName` (`:713`).
+- Live scanner entry: `rememberScannerLauncher(ScannerMode.IV, …)` in `ui/scanner/ScannerLauncher.kt`, shared with Showcase; it explains the overlay permission before opening Settings, then requests `MediaProjection` and starts `ScreenScannerService`.
 - Copy action uses clipboard; result card has "Copy" for name.
-- Teclado: `ImeAction.Next` salta PC → Ataque → Defensa → Salud; Intro en Salud (`ImeAction.Done`) ejecuta `performCalculation()` y cierra el teclado.
+- Teclado: `ImeAction.Next` salta PC → Ataque → Defensa → Salud; Intro en Salud (`ImeAction.Done`) ejecuta `performCalculation()` y oculta el teclado sin soltar el foco (con `clearFocus()`, el Intro de un teclado físico acababa pulsando "Atrás").
 
 ## Connected to
 

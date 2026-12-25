@@ -1,11 +1,13 @@
 package com.pokechain.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,10 +37,13 @@ private enum class Screen { HOME, CHAIN, TYPES, TYPE_RANKING, MAX_RANKING, IV_CA
 
 @Composable
 fun MainScreen() {
-    var currentScreen by remember { mutableStateOf(Screen.HOME) }
-    var language by remember { mutableStateOf(AppLanguage.ES) }
-
+    var currentScreen by rememberSaveable { mutableStateOf(Screen.HOME) }
     val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    var language by remember {
+        val saved = preferences.getString("language", null)
+        mutableStateOf(AppLanguage.entries.firstOrNull { it.code == saved } ?: AppLanguage.ES)
+    }
     val versionName = rememberVersionName()
     var showUpdateDialog by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<VersionCheckResult.UpdateAvailable?>(null) }
@@ -63,8 +68,8 @@ fun MainScreen() {
     val saveableStateHolder = rememberSaveableStateHolder()
 
     // ── Navegación ranking → Pokédex ──────────────────────────────
-    var pokedexEntryRequest by remember { mutableStateOf<PvERankingEntry?>(null) }
-    var pokedexCameFrom by remember { mutableStateOf<Screen?>(null) }
+    var pokedexEntryRequest by rememberSaveable { mutableStateOf<PvERankingEntry?>(null) }
+    var pokedexCameFrom by rememberSaveable { mutableStateOf<Screen?>(null) }
 
     fun leaveTypes() {
         pokedexEntryRequest = null
@@ -100,7 +105,10 @@ fun MainScreen() {
         Screen.HOME -> {
             HomeScreen(
                 language = language,
-                onLanguageChange = { language = it },
+                onLanguageChange = {
+                    language = it
+                    preferences.edit().putString("language", it.code).apply()
+                },
                 onChainClick = { currentScreen = Screen.CHAIN },
                 onTypesClick = { currentScreen = Screen.TYPES },
                 onTypeRankingClick = { currentScreen = Screen.TYPE_RANKING },
@@ -113,6 +121,7 @@ fun MainScreen() {
             saveableStateHolder.SaveableStateProvider("chain") {
                 ChainScreen(
                     language = language,
+                    engine = pveEngine,
                     onBack = { currentScreen = Screen.HOME }
                 )
             }
@@ -160,6 +169,7 @@ fun MainScreen() {
             saveableStateHolder.SaveableStateProvider("iv_calc") {
                 IvScreen(
                     language = language,
+                    typeProvider = pveTypeProvider,
                     onBack = { currentScreen = Screen.HOME }
                 )
             }
@@ -168,6 +178,7 @@ fun MainScreen() {
             saveableStateHolder.SaveableStateProvider("showcase") {
                 ShowcaseScreen(
                     language = language,
+                    typeProvider = pveTypeProvider,
                     onBack = { currentScreen = Screen.HOME }
                 )
             }
@@ -271,7 +282,7 @@ fun UpdateDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Current: v$currentVersion\nLatest: v${info.latestVersion}",
+                        text = Strings.versions(language, currentVersion, info.latestVersion),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -289,10 +300,8 @@ fun UpdateDialog(
         },
         confirmButton = {
             if (downloadError != null) {
-                TextButton(onClick = {
-                    onDismiss()
-                }) {
-                    Text(Strings.close(language))
+                TextButton(onClick = onDownload) {
+                    Text(Strings.retry(language))
                 }
             } else if (!isDownloading) {
                 TextButton(onClick = onDownload) {
@@ -302,8 +311,8 @@ fun UpdateDialog(
         },
         dismissButton = {
             if (downloadError != null) {
-                TextButton(onClick = onDownload) {
-                    Text(Strings.download(language))
+                TextButton(onClick = onDismiss) {
+                    Text(Strings.close(language))
                 }
             } else if (!isDownloading) {
                 TextButton(onClick = onDismiss) {
@@ -324,6 +333,10 @@ private suspend fun downloadApk(url: String, context: android.content.Context, o
         val request = Request.Builder().url(url).build()
         val response = client.newCall(request).execute()
 
+        if (!response.isSuccessful) {
+            response.close()
+            throw Exception("HTTP ${response.code}")
+        }
         val body = response.body ?: throw Exception("Empty response")
         val contentLength = body.contentLength()
         val inputStream = body.byteStream()

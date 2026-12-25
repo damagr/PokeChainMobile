@@ -1,8 +1,6 @@
 package com.pokechain.ui.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,12 +10,18 @@ import androidx.compose.ui.unit.dp
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.Strings
 
+/**
+ * Error con mensaje legible y reintento. [details] (texto técnico) no se muestra:
+ * solo se ofrece copiarlo para poder reportarlo.
+ */
 @Composable
 fun ErrorDialog(
     title: String,
     message: String,
     language: AppLanguage,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+    details: String? = null
 ) {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
@@ -27,31 +31,41 @@ fun ErrorDialog(
         title = { Text(title) },
         text = {
             Column {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 300.dp)
-                        .verticalScroll(rememberScrollState())
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(message))
+                Text(message)
+                if (details != null) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        clipboard.setText(AnnotatedString(details))
                         copied = true
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (copied) Strings.copied(language) else Strings.copyError(language))
+                    }) {
+                        Text(if (copied) Strings.copied(language) else Strings.copyError(language))
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(Strings.close(language))
-            }
+            TextButton(onClick = { onDismiss(); onRetry() }) { Text(Strings.retry(language)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(Strings.close(language)) }
         }
     )
+}
+
+/** Aviso en línea de carga fallida, con botón para reintentar. */
+@Composable
+fun LoadErrorCard(message: String, language: AppLanguage, onRetry: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onRetry) { Text(Strings.retry(language)) }
+        }
+    }
 }

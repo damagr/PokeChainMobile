@@ -23,8 +23,10 @@ import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.PvERankingEntry
 import com.pokechain.data.models.PokemonType
 import com.pokechain.data.models.Strings
+import com.pokechain.ui.components.LoadErrorCard
 import com.pokechain.ui.components.PokemonRow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +38,6 @@ fun TypeRankingScreen(
     onPokemonClick: (PvERankingEntry) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val translator = remember { NameTranslator(context) }
 
     var showDropdown by rememberSaveable { mutableStateOf(false) }
@@ -46,35 +47,33 @@ fun TypeRankingScreen(
     var rawResults by remember { mutableStateOf<List<PvERankingEntry>>(emptyList()) }
     var lastFetchKey by rememberSaveable { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(Unit) {
-        engine.init()
-        typeProvider.ensureLoaded()
-    }
+    LaunchedEffect(Unit) { typeProvider.ensureLoaded() }
 
     LaunchedEffect(selectedType, isGlobal, refreshKey) {
         isLoading = true
-        error = null
+        failed = false
         try {
-            val typeKey = if (isGlobal) "Any" else selectedType?.nameEn
-            if (typeKey == null) return@LaunchedEffect
+            val typeKey = selectedType?.nameEn ?: "Any"
             val count = if (isGlobal) 200 else 50
             rawResults = engine.computeByType(typeKey, count)
+            // El motor devuelve vacío si dialgadex falla o no responde a tiempo
+            failed = rawResults.isEmpty()
             // Scroll solo si cambió la consulta (un refetch de reentrada con cache la conserva)
             if (lastFetchKey != typeKey) {
                 listState.scrollToItem(0)
                 lastFetchKey = typeKey
             }
         } catch (e: Exception) {
-            error = e.message
+            // Cambiar de tipo cancela esta carga: no es un error ni debe tocar la nueva
+            currentCoroutineContext().ensureActive()
+            failed = true
             rawResults = emptyList()
-            listState.scrollToItem(0)
-        } finally {
-            isLoading = false
         }
+        isLoading = false
     }
 
     // Filtrado derivado en cliente: alternar Mega no relanza el scrape ni resetea el scroll
@@ -184,19 +183,7 @@ fun TypeRankingScreen(
                     }
                 }
 
-                error != null -> {
-                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = error!!,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        TextButton(onClick = { refreshKey++ }) {
-                            Text(Strings.retry(language))
-                        }
-                    }
-                }
+                failed -> LoadErrorCard(Strings.loadFailed(language), language, onRetry = { refreshKey++ })
 
                 isGlobal || selectedType != null -> {
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
@@ -208,7 +195,7 @@ fun TypeRankingScreen(
                                 append(entry.cm?.let { translator.getMoveName(it, language) } ?: "-")
                                 if (entry.cmIsElite) append("*")
                             }
-PokemonRow(
+                            PokemonRow(
                                 rank = entry.originalRank,
                                 name = cleanName(entry, language),
                                 score = "eDPS\n${"%.2f".format(entry.rat)}",
@@ -247,14 +234,14 @@ PokemonRow(
     }
 }
 
-private fun cleanName(entry: PvERankingEntry, language: AppLanguage): String {
+internal fun cleanName(entry: PvERankingEntry, language: AppLanguage): String {
     val name = entry.name
     // dialgadex devuelve form en formatos mixtos: CamelCase ("MegaY", "MegaZ", "Mega") y
     // speciesId suffix ("primal", "crowned_sword", "gmax", "dynamax", etc.)
     // Nota: dialgadex da form='Mega' también para Primal, pero el name ya incluye "Primal ".
     val normalizedForm = when (entry.form.lowercase()) {
-        "mega_x", "megay" -> "Mega Y"
-        "mega_y" -> "Mega Y"
+        "mega_x", "megax" -> "Mega X"
+        "mega_y", "megay" -> "Mega Y"
         "megaz" -> "Mega Z"
         "mega" -> "Mega"
         "primal" -> "Primal"

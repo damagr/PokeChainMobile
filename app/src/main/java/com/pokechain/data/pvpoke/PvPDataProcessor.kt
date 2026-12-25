@@ -97,4 +97,4 @@ data class PvPResult(
     val eliteMoves: Set<String>,
     val dex: Int,
     val originalRank: Int = 0,
-)
+) : java.io.Serializable

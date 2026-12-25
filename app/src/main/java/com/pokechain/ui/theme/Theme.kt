@@ -12,6 +12,18 @@ private val LightColors = lightColorScheme(
     secondary = Color(0xFF5F6368),
     surface = Color(0xFFFAFAFA),
     background = Color(0xFFF5F5F5),
+    // Sin definir, Material usa sus lilas por defecto y desentonan con el azul
+    onPrimaryContainer = Color(0xFF041E49),
+    secondaryContainer = Color(0xFFD3E3FD),
+    onSecondaryContainer = Color(0xFF041E49),
+    surfaceVariant = Color(0xFFE1E5EA),
+    onSurfaceVariant = Color(0xFF444746),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFF0F4F9),
+    surfaceContainerHigh = Color(0xFFF0F4F9),
+    surfaceContainerHighest = Color(0xFFE6EBF2),
+    outline = Color(0xFF747775),
+    outlineVariant = Color(0xFFC4C7C5),
 )
 
 private val DarkColors = darkColorScheme(
@@ -21,6 +33,17 @@ private val DarkColors = darkColorScheme(
     secondary = Color(0xFF9AA0A6),
     surface = Color(0xFF1E1E1E),
     background = Color(0xFF121212),
+    onPrimaryContainer = Color(0xFFD3E3FD),
+    secondaryContainer = Color(0xFF17406F),
+    onSecondaryContainer = Color(0xFFD3E3FD),
+    surfaceVariant = Color(0xFF3C4043),
+    onSurfaceVariant = Color(0xFFC4C7C5),
+    surfaceContainerLow = Color(0xFF1E2023),
+    surfaceContainer = Color(0xFF23262A),
+    surfaceContainerHigh = Color(0xFF2A2D31),
+    surfaceContainerHighest = Color(0xFF2F3338),
+    outline = Color(0xFF8E918F),
+    outlineVariant = Color(0xFF444746),
 )
 
 @Composable

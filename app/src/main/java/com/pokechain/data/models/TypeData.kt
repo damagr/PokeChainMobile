@@ -1,6 +1,7 @@
 package com.pokechain.data.models
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 enum class PokemonType(
     val color: Color,
@@ -25,6 +26,9 @@ enum class PokemonType(
     DARK(    Color(0xFF705848), "Siniestro", "Dark"),
     STEEL(   Color(0xFFB8B8D0), "Acero",    "Steel"),
     FAIRY(   Color(0xFFEE99AC), "Hada",     "Fairy");
+
+    /** Color de texto legible sobre [color]: negro o blanco, el que más contraste dé. */
+    val onColor: Color get() = if (color.luminance() > 0.179f) Color.Black else Color.White
 
     fun displayName(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> nameEn

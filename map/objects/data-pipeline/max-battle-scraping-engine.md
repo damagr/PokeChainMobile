@@ -27,14 +27,14 @@ The page is a Chakra UI FlexTable (`li[role=row]`), not a `<table>`, and its cel
 
 ## If you change this
 
-- **Hits:** `ui/types/MaxRankingScreen.kt`, `ui/MainScreen.kt:52`, loader deadlines, parser tests `MaxBattleScrapingEngineTest`/`MaxBattleScrapingEngineNetworkTest`, snapshot asset parity.
+- **Hits:** `ui/types/MaxRankingScreen.kt`, `ui/MainScreen.kt:58`, loader deadlines, parser tests `MaxBattleScrapingEngineTest`/`MaxBattleScrapingEngineNetworkTest`, snapshot asset parity.
 - **Does not hit:** PvP/PvE dialgadex chains, pvpoke API, or [max-battle-snapshot.md](max-battle-snapshot.md)'s generator unless the page structure itself changed.
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `MaxRankingScreen` via `MainScreen` (`ui/MainScreen.kt:52`) | creates and calls per selected type |
+| `MaxRankingScreen` via `MainScreen` (`ui/MainScreen.kt:58`) | creates and calls per selected type |
 | `MaxBattleLoader` | source lambda wrapping `computeMaxByType` |
 
 ## See

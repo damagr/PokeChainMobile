@@ -32,7 +32,7 @@ Aplicación complementaria para Pokémon GO con generador de cadenas de búsqued
 
 ### Cambio de idioma
 
-En la pantalla principal, arriba: selector **ES / EN**. Toda la app, incluidos los nombres de Pokémon, movimientos, ligas y formas, se traduce al instante.
+En la pantalla principal, arriba: selector **ES / EN**. Toda la app, incluidos los nombres de Pokémon, movimientos, ligas y formas, se traduce al instante. La app recuerda el idioma elegido.
 
 ### Cadena (PvP y PvE)
 
@@ -41,15 +41,15 @@ Genera **cadenas de búsqueda** listas para pegar en el cuadro de búsqueda de P
 **Cadena PvP:**
 1. Pestaña **PvP**.
 2. Elige liga o copa (Superball, Ultraball, Master y 29 copas temáticas).
-3. Introduce el PC mínimo y pulsa **Generar**.
+3. Elige cuántos puestos del ranking usar (25, 50, 100 o hasta 300) y pulsa **Generar**.
 4. Copia la cadena y pégala en Pokémon GO.
 
-Filtros: **Caramelos XL**, **Oscuro** y **Movimiento élite**.
+Filtros: **Caramelos XL**, **Solo oscuros** y **Mov. Élite**. Toca cada uno para activarlo o quitarlo.
 
 **Cadena PvE:**
 1. Pestaña **PvE**.
-2. Elige tipo y filtros (inéditos, oscuro, oscuro casual, legendarios, mega/primigenio).
-3. **Generar** → cadena con los mejores atacantes para ese tipo.
+2. Elige filtros (legendario, mega/primigenio, solo oscuros, oscuro casual, inédito) y cuántos puestos usar.
+3. **Generar** → cadena con los mejores atacantes.
 
 > La primera vez tarda un poco más: se descargan los datos de cálculo de dialgadex.
 
@@ -192,7 +192,7 @@ Companion app for Pokémon GO with search string generator, pokédex, attacker r
 
 ### Language switch
 
-On the main screen, at the top: **ES / EN** selector. The whole app translates instantly, including Pokémon names, moves, leagues and forms.
+On the main screen, at the top: **ES / EN** selector. The whole app translates instantly, including Pokémon names, moves, leagues and forms. The app remembers your choice.
 
 ### Chain (PvP and PvE)
 
@@ -201,15 +201,15 @@ Generates **search strings** ready to paste into the Pokémon GO search box.
 **PvP Chain:**
 1. **PvP** tab.
 2. Pick a league or cup (Great, Ultra, Master and 29 themed cups).
-3. Enter the minimum CP and tap **Generate**.
+3. Pick how many ranking spots to use (25, 50, 100 or up to 300) and tap **Generate**.
 4. Copy the string and paste it into Pokémon GO.
 
-Filters: **XL Candy**, **Shadow** and **Elite Move**.
+Filters: **XL Candy**, **Shadow only** and **Elite Move**. Tap each one to turn it on or off.
 
 **PvE Chain:**
 1. **PvE** tab.
-2. Pick a type and filters (unreleased, shadow, casual shadow, legendary, mega/primal).
-3. **Generate** → string with the best attackers for that type.
+2. Pick filters (legendary, mega/primal, shadow only, casual shadow, unreleased) and how many spots to use.
+3. **Generate** → string with the best attackers.
 
 > The first run takes a little longer: dialgadex calculation data is downloaded.
 

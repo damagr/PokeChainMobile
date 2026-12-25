@@ -21,7 +21,7 @@ data class BaseStats(
     val atk: Int,
     val def: Int,
     val hp: Int
-)
+) : java.io.Serializable
 
 @Serializable
 data class Family(

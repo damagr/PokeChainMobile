@@ -23,7 +23,7 @@ This is the densest screen: it combines species search (GameMaster provider), st
 ## Connected to
 
 - **consumes:** [pokemon-type-provider.md](../data-pipeline/pokemon-type-provider.md), [type-chart.md](../data-pipeline/type-chart.md), [pvpoke-api.md](../data-pipeline/pvpoke-api.md), [pvp-data-processor.md](../data-pipeline/pvp-data-processor.md), [pve-scraping-engine.md](../data-pipeline/pve-scraping-engine.md).
-- **used by:** `MainScreen.kt:121` route `Screen.TYPES`; ranking cards navigate here with an entry.
+- **used by:** `MainScreen.kt:130` route `Screen.TYPES`; ranking cards navigate here with an entry.
 
 ## If you change this
 

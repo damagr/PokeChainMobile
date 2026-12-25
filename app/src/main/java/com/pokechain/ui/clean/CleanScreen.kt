@@ -1,8 +1,11 @@
 package com.pokechain.ui.clean
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,10 +38,10 @@ private val cleanAttributes = listOf(
 
 @Composable
 fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
-    val checked = remember { mutableStateListOf(*BooleanArray(cleanAttributes.size) { false }.toTypedArray()) }
-    var showResult by remember { mutableStateOf(false) }
+    var checked by rememberSaveable { mutableStateOf(List(cleanAttributes.size) { false }) }
+    var showResult by rememberSaveable { mutableStateOf(false) }
 
-    val searchString = remember(checked.toList(), language) {
+    val searchString = remember(checked, language) {
         val terms = mutableListOf<String>()
         cleanAttributes.forEachIndexed { index, attr ->
             if (checked[index]) {
@@ -58,7 +61,7 @@ fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
         showResult = true
     }
 
-    val allChecked = remember(checked.toList()) { checked.all { it } }
+    val allChecked = checked.all { it }
 
     fun selectAllLabel() = when (language) {
         AppLanguage.ES -> if (allChecked) "Deseleccionar todo" else "Seleccionar todo"
@@ -68,7 +71,7 @@ fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
     fun resetLabel() = when (language) { AppLanguage.ES -> "Reiniciar"; AppLanguage.EN -> "Reset" }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp).navigationBarsPadding()
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         if (!showResult) {
             val leftAttrs = cleanAttributes.take(6)
@@ -77,7 +80,7 @@ fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
             OutlinedButton(
                 onClick = {
                     val newValue = !allChecked
-                    cleanAttributes.indices.forEach { checked[it] = newValue }
+                    checked = List(cleanAttributes.size) { newValue }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -100,7 +103,9 @@ fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
                                     AppLanguage.EN -> attr.labelEn
                                 },
                                 checked = checked[globalIndex],
-                                onCheckedChange = { checked[globalIndex] = it }
+                                onCheckedChange = { on ->
+                                    checked = checked.mapIndexed { idx, old -> if (idx == globalIndex) on else old }
+                                }
                             )
                             if (i < attrs.size - 1) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -136,7 +141,7 @@ fun CleanScreen(language: AppLanguage = AppLanguage.ES) {
                 }
                 OutlinedButton(
                     onClick = {
-                        cleanAttributes.indices.forEach { checked[it] = false }
+                        checked = List(cleanAttributes.size) { false }
                         showResult = false
                     },
                     modifier = Modifier.weight(1f)

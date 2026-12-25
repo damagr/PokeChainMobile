@@ -122,171 +122,77 @@ fun LeagueDropdown(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Filtros PvP siempre a la vista: un chip por filtro. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FilterDropdown(
+fun PvPFilterChips(
     filters: PvPFilterParams,
     language: AppLanguage,
     onApply: (PvPFilterParams) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-
-    val summary = buildList {
-        if (filters.xlCandy) add(Strings.xlCandy(language))
-        if (filters.includeShadow) add(Strings.shadowLabel(language))
-        if (filters.includeElite) add(Strings.eliteMove(language))
-    }.joinToString(", ").ifEmpty {
-        when (language) { AppLanguage.EN -> "All"; AppLanguage.ES -> "Todo" }
-    }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it }
-    ) {
-        OutlinedTextField(
-            value = summary,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(Strings.filters(language)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.xlCandy(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.xlCandy, onCheckedChange = null)
-                    }
-                },
-                onClick = { onApply(filters.copy(xlCandy = !filters.xlCandy)) }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.shadowLabel(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.includeShadow, onCheckedChange = null)
-                    }
-                },
-                onClick = { onApply(filters.copy(includeShadow = !filters.includeShadow)) }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.eliteMove(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.includeElite, onCheckedChange = null)
-                    }
-                },
-                onClick = { onApply(filters.copy(includeElite = !filters.includeElite)) }
-            )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToggleChip(Strings.xlCandy(language), filters.xlCandy) {
+            onApply(filters.copy(xlCandy = !filters.xlCandy))
+        }
+        ToggleChip(Strings.shadowOnly(language), filters.includeShadow) {
+            onApply(filters.copy(includeShadow = !filters.includeShadow))
+        }
+        ToggleChip(Strings.eliteMove(language), filters.includeElite) {
+            onApply(filters.copy(includeElite = !filters.includeElite))
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Filtros PvE. Oscuro, oscuro casual y mega se excluyen entre sí. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PvEFilterDropdown(
+fun PvEFilterChips(
     filters: PvEFilterParams,
     language: AppLanguage,
     onApply: (PvEFilterParams) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-
-    val summary = buildList {
-        if (filters.unreleased) add(Strings.unreleased(language))
-        if (filters.includeShadow) add(Strings.shadowLabel(language))
-        if (filters.casualShadow) add(Strings.casualShadow(language))
-        if (filters.legendary) add(Strings.legendary(language))
-        if (filters.mega) add(Strings.megaPrimal(language))
-    }.joinToString(", ").ifEmpty {
-        when (language) { AppLanguage.EN -> "All"; AppLanguage.ES -> "Todo" }
-    }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it }
-    ) {
-        OutlinedTextField(
-            value = summary,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(Strings.filters(language)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.unreleased(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.unreleased, onCheckedChange = null)
-                    }
-                },
-                onClick = { onApply(filters.copy(unreleased = !filters.unreleased)) }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.shadowLabel(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.includeShadow, onCheckedChange = null)
-                    }
-                },
-                onClick = {
-                    val newShadow = !filters.includeShadow
-                    onApply(filters.copy(
-                        includeShadow = newShadow,
-                        mega = if (newShadow) false else filters.mega,
-                        casualShadow = if (newShadow) false else filters.casualShadow
-                    ))
-                }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.casualShadow(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.casualShadow, onCheckedChange = null)
-                    }
-                },
-                onClick = {
-                    val newCasual = !filters.casualShadow
-                    onApply(filters.copy(
-                        casualShadow = newCasual,
-                        includeShadow = if (newCasual) false else filters.includeShadow,
-                        mega = if (newCasual) false else filters.mega
-                    ))
-                }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.legendary(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.legendary, onCheckedChange = null)
-                    }
-                },
-                onClick = { onApply(filters.copy(legendary = !filters.legendary)) }
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(Strings.megaPrimal(language), modifier = Modifier.weight(1f))
-                        Switch(checked = filters.mega, onCheckedChange = null)
-                    }
-                },
-                onClick = {
-                    val newMega = !filters.mega
-                    onApply(filters.copy(
-                        mega = newMega,
-                        includeShadow = if (newMega) false else filters.includeShadow,
-                        casualShadow = if (newMega) false else filters.casualShadow
-                    ))
-                }
-            )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToggleChip(Strings.legendary(language), filters.legendary) {
+            onApply(filters.copy(legendary = !filters.legendary))
+        }
+        ToggleChip(Strings.megaPrimal(language), filters.mega) {
+            val on = !filters.mega
+            onApply(filters.copy(
+                mega = on,
+                includeShadow = filters.includeShadow && !on,
+                casualShadow = filters.casualShadow && !on
+            ))
+        }
+        ToggleChip(Strings.shadowOnly(language), filters.includeShadow) {
+            val on = !filters.includeShadow
+            onApply(filters.copy(
+                includeShadow = on,
+                mega = filters.mega && !on,
+                casualShadow = filters.casualShadow && !on
+            ))
+        }
+        ToggleChip(Strings.casualShadow(language), filters.casualShadow) {
+            val on = !filters.casualShadow
+            onApply(filters.copy(
+                casualShadow = on,
+                includeShadow = filters.includeShadow && !on,
+                mega = filters.mega && !on
+            ))
+        }
+        ToggleChip(Strings.unreleased(language), filters.unreleased) {
+            onApply(filters.copy(unreleased = !filters.unreleased))
         }
     }
+}
+
+@Composable
+private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Default.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+        } else null
+    )
 }

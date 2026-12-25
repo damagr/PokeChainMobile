@@ -2,6 +2,8 @@ package com.pokechain.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -58,122 +60,125 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.height(32.dp))
-
-            Text(
-                text = "PokeChain",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = "v$versionName",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            LanguageSelector(
-                selected = language,
-                onSelect = onLanguageChange
-            )
-
-            Spacer(Modifier.height(48.dp))
-
+        BoxWithConstraints(Modifier.safeDrawingPadding()) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    HomeCard(
-                        icon = Icons.Default.Shield,
-                        title = Strings.typesSection(language),
-                        subtitle = when (language) {
-                            AppLanguage.EN -> "Check types, weaknesses & rankings"
-                            AppLanguage.ES -> "Consultar tipos, debilidades y rankings"
-                        },
-                        onClick = onTypesClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HomeCard(
-                        icon = Icons.Default.Cable,
-                        title = Strings.chainSection(language),
-                        subtitle = when (language) {
-                            AppLanguage.EN -> "Generate search strings"
-                            AppLanguage.ES -> "Generar cadenas de búsqueda"
-                        },
-                        onClick = onChainClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    HomeCard(
-                        icon = Icons.Default.AutoAwesome,
-                        title = Strings.typeRankingSection(language),
-                        subtitle = when (language) {
-                            AppLanguage.EN -> "Best attackers by type"
-                            AppLanguage.ES -> "Mejores atacantes por tipo"
-                        },
-                        onClick = onTypeRankingClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HomeCard(
-                        icon = Icons.Default.Bolt,
-                        title = Strings.maxRankingSection(language),
-                        subtitle = Strings.maxRankingSubtitle(language),
-                        onClick = onMaxRankingClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    HomeCard(
-                        icon = Icons.Default.Star,
-                        title = Strings.ivCalcSection(language),
-                        subtitle = Strings.ivCheckStats(language),
-                        onClick = onIvCalcClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HomeCard(
-                        icon = Icons.Default.EmojiEvents,
-                        title = Strings.showcaseSection(language),
-                        subtitle = Strings.showcaseSubtitle(language),
-                        onClick = onShowcaseClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            // App icon at the bottom, subtle
-            Image(
-                painter = painterResource(id = R.mipmap.ic_launcher),
-                contentDescription = "PokeChain",
                 modifier = Modifier
-                    .padding(bottom = 16.dp)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .alpha(0.5f)
-            )
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "PokeChain",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "v$versionName",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    LanguageSelector(
+                        selected = language,
+                        onSelect = onLanguageChange
+                    )
+
+                    Spacer(Modifier.height(48.dp))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            HomeCard(
+                                icon = Icons.Default.Shield,
+                                title = Strings.typesSection(language),
+                                subtitle = when (language) {
+                                    AppLanguage.EN -> "Check types, weaknesses & rankings"
+                                    AppLanguage.ES -> "Consultar tipos, debilidades y rankings"
+                                },
+                                onClick = onTypesClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeCard(
+                                icon = Icons.Default.Cable,
+                                title = Strings.chainSection(language),
+                                subtitle = when (language) {
+                                    AppLanguage.EN -> "Generate search strings"
+                                    AppLanguage.ES -> "Generar cadenas de búsqueda"
+                                },
+                                onClick = onChainClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            HomeCard(
+                                icon = Icons.Default.AutoAwesome,
+                                title = Strings.typeRankingSection(language),
+                                subtitle = when (language) {
+                                    AppLanguage.EN -> "Best attackers by type"
+                                    AppLanguage.ES -> "Mejores atacantes por tipo"
+                                },
+                                onClick = onTypeRankingClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeCard(
+                                icon = Icons.Default.Bolt,
+                                title = Strings.maxRankingSection(language),
+                                subtitle = Strings.maxRankingSubtitle(language),
+                                onClick = onMaxRankingClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            HomeCard(
+                                icon = Icons.Default.Star,
+                                title = Strings.ivCalcSection(language),
+                                subtitle = Strings.ivCheckStats(language),
+                                onClick = onIvCalcClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeCard(
+                                icon = Icons.Default.EmojiEvents,
+                                title = Strings.showcaseSection(language),
+                                subtitle = Strings.showcaseSubtitle(language),
+                                onClick = onShowcaseClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                }
+
+                // App icon at the bottom, subtle
+                Image(
+                    painter = painterResource(id = R.mipmap.ic_launcher),
+                    contentDescription = "PokeChain",
+                    modifier = Modifier
+                        .padding(top = 24.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .alpha(0.5f)
+                )
+            }
         }
     }
 }
@@ -188,7 +193,7 @@ private fun HomeCard(
 ) {
     ElevatedCard(
         onClick = onClick,
-        modifier = modifier.height(160.dp)
+        modifier = modifier.fillMaxHeight().heightIn(min = 160.dp)
     ) {
         Column(
             modifier = Modifier

@@ -15,7 +15,7 @@ data class IvResult(
     val cp: Int,
     val hp: Int,
     val perfection: Double
-)
+) : java.io.Serializable
 
 /**
  * Core IV calculator engine.

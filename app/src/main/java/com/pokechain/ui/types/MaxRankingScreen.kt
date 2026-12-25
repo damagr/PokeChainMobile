@@ -225,7 +225,7 @@ fun MaxRankingScreen(
                             PokemonRow(
                                 rank = entry.originalRank,
                                 name = cleanMaxName(entry),
-                                score = "Max Damage\n${"%.1f".format(entry.rat)}",
+                                score = "${Strings.maxDamage(language)}\n${"%.1f".format(entry.rat)}",
                                 subtitle = moveset,
                                 tags = listOfNotNull(
                                     if (entry.form == "Gigantamax") Strings.tagGmax(language) else null

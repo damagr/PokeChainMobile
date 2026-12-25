@@ -9,11 +9,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -36,10 +38,12 @@ import com.pokechain.data.models.TypeChart
 import com.pokechain.data.pvpoke.PvPokeApi
 import com.pokechain.data.pvpoke.GameMasterResponse
 import com.pokechain.data.pvpoke.PvPRawEntry
+import com.pokechain.ui.components.LoadErrorCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,39 +54,35 @@ fun TypesScreen(
     typeProvider: PokemonTypeProvider,
     initialRankingEntry: PvERankingEntry? = null
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     val translator = remember { NameTranslator(context) }
 
-    var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showDropdown by remember { mutableStateOf(false) }
-    var selectedEntry by remember { mutableStateOf<PokemonTypeEntry?>(null) }
+    var selectedEntry by rememberSaveable { mutableStateOf<PokemonTypeEntry?>(null) }
     var isLoadingTypes by remember { mutableStateOf(true) }
-    var typeLoadError by remember { mutableStateOf<String?>(null) }
+    var typeLoadFailed by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
 
     // ── PvE state: engine + cache shared across Pokémon lookups ─────
     val pveEngine = engine
-    val scope = rememberCoroutineScope()
+    var pveAttempt by remember { mutableStateOf(0) }
     var pveRankingCache by remember { mutableStateOf<List<PvERankingEntry>>(emptyList()) }
     var isPveLoading by remember { mutableStateOf(true) }
     var pveError by remember { mutableStateOf<String?>(null) }
     var pveLoaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        try {
-            typeProvider.ensureLoaded()
-        } catch (e: Exception) {
-            typeLoadError = when (language) {
-                AppLanguage.EN -> "Failed to load data: ${e.message}"
-                AppLanguage.ES -> "Error al cargar datos: ${e.message}"
-            }
-        } finally {
-            isLoadingTypes = false
-        }
+    LaunchedEffect(loadAttempt) {
+        isLoadingTypes = true
+        typeProvider.ensureLoaded() // no lanza: si falla, isLoaded sigue en false
+        typeLoadFailed = !typeProvider.isLoaded
+        isLoadingTypes = false
     }
 
     // ── Pre-calentar motor PvE en segundo plano ───────────────────
     LaunchedEffect(Unit) {
-        pveEngine.init()
+        pveEngine.warmUp()
     }
 
     // ── Resolver la entrada inicial (llegada desde un ranking) ────
@@ -105,24 +105,23 @@ fun TypesScreen(
     }
 
     // ── Auto-fetch PvE al seleccionar Pokémon ────────────────────
-    LaunchedEffect(selectedEntry) {
+    LaunchedEffect(selectedEntry, pveAttempt) {
         if (selectedEntry == null) return@LaunchedEffect
         isPveLoading = true
         pveError = null
         try {
-            val rawResults = pveEngine.getCachedResults(300).let { cached ->
-                if (cached.isNotEmpty()) cached
-                else pveEngine.compute(300)
-            }
-            pveRankingCache = rawResults.mapIndexed { index, entry ->
+            pveRankingCache = pveEngine.compute(300).mapIndexed { index, entry ->
                 entry.copy(originalRank = index + 1)
             }
-            pveLoaded = true
+            // El motor devuelve vacío si dialgadex falla: no es "fuera del ranking"
+            pveLoaded = pveRankingCache.isNotEmpty()
+            if (!pveLoaded) pveError = Strings.loadFailed(language)
         } catch (e: Exception) {
-            pveError = e.message
-        } finally {
-            isPveLoading = false
+            // Cambiar de Pokémon cancela esta carga: no es un error
+            currentCoroutineContext().ensureActive()
+            pveError = Strings.loadFailed(language)
         }
+        isPveLoading = false
     }
 
     val suggestions = remember(textFieldValue.text, typeProvider.isLoaded) {
@@ -158,7 +157,10 @@ fun TypesScreen(
                 OutlinedTextField(
                     value = textFieldValue,
                     onValueChange = { newValue ->
+                        val textChanged = newValue.text != textFieldValue.text
                         textFieldValue = newValue
+                        // Mover el cursor también llama aquí: no debe borrar la selección
+                        if (!textChanged) return@OutlinedTextField
                         showDropdown = true
                         selectedEntry = null
                     },
@@ -173,7 +175,7 @@ fun TypesScreen(
                                 textFieldValue = TextFieldValue("")
                                 selectedEntry = null
                             }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = Strings.clear(language))
                             }
                         }
                     }
@@ -211,7 +213,7 @@ fun TypesScreen(
                                                 Text(
                                                     text = t.displayName(language),
                                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                                    color = androidx.compose.ui.graphics.Color.White,
+                                                    color = t.onColor,
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
@@ -230,6 +232,8 @@ fun TypesScreen(
                                 textFieldValue = TextFieldValue(name, selection = TextRange(name.length))
                                 selectedEntry = entry
                                 showDropdown = false
+                                // Aquí ya no queda nada que escribir: que el teclado no tape la ficha
+                                keyboard?.hide()
                             }
                         )
                     }
@@ -259,20 +263,7 @@ fun TypesScreen(
                     }
                 }
 
-                typeLoadError != null -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Text(
-                            text = typeLoadError!!,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
+                typeLoadFailed -> LoadErrorCard(Strings.loadFailed(language), language, onRetry = { loadAttempt++ })
 
                 selectedEntry != null -> {
                     Box(modifier = Modifier.weight(1f)) {
@@ -283,26 +274,7 @@ fun TypesScreen(
                         isPveLoading = isPveLoading,
                         pveError = pveError,
                         pveLoaded = pveLoaded,
-                        onFetchPvE = {
-                            scope.launch {
-                                isPveLoading = true
-                                pveError = null
-                                try {
-                                    val rawResults = pveEngine.getCachedResults(300).let { cached ->
-                                        if (cached.isNotEmpty()) cached
-                                        else pveEngine.compute(300)
-                                    }
-                                    pveRankingCache = rawResults.mapIndexed { index, entry ->
-                                        entry.copy(originalRank = index + 1)
-                                    }
-                                    pveLoaded = true
-                                } catch (e: Exception) {
-                                    pveError = e.message
-                                } finally {
-                                    isPveLoading = false
-                                }
-                            }
-                        },
+                        onFetchPvE = { pveAttempt++ },
                         pveEngine = pveEngine,
                         typeProvider = typeProvider
                     )
@@ -395,6 +367,7 @@ private fun PokemonTypeDetail(
             if (gm == null) {
                 // Sin red no hay datos de PvP: avisar y no romper la pantalla
                 pvpError = Strings.noConnection(language)
+                isPvpLoading = false
                 return@LaunchedEffect
             }
             val targetDex = entry.dex
@@ -420,10 +393,10 @@ private fun PokemonTypeDetail(
                 .filter { it.ranks.isNotEmpty() }
                 .sortedBy { it.league.ordinal }
         } catch (e: Exception) {
-            pvpError = e.message
-        } finally {
-            isPvpLoading = false
+            currentCoroutineContext().ensureActive()
+            pvpError = Strings.loadFailed(language)
         }
+        isPvpLoading = false
     }
 
     // ── Auto-fetch type rankings ───────────────────────────────
@@ -435,14 +408,22 @@ private fun PokemonTypeDetail(
             try {
                 val results = pveEngine.computeByType(typeKey, 25)
                 typeRankingCache[typeKey] = results
+                if (results.isEmpty()) {
+                    typeErrorMap[typeKey] = Strings.loadFailed(language)
+                    typeLoadingMap[typeKey] = false
+                    return@forEach
+                }
                 // Búsqueda subóptima para extraer el mejor ataque elegible (sin "+")
                 val subResults = pveEngine.computeByType(typeKey, 25, suboptimal = true)
                 typeSubCache[typeKey] = subResults
             } catch (e: Exception) {
-                typeErrorMap[typeKey] = e.message
-            } finally {
-                typeLoadingMap[typeKey] = false
+                currentCoroutineContext().ensureActive()
+                // Con el ranking ya cargado solo falló el ataque elegible: no taparlo
+                if (typeRankingCache[typeKey].isNullOrEmpty()) {
+                    typeErrorMap[typeKey] = Strings.loadFailed(language)
+                }
             }
+            typeLoadingMap[typeKey] = false
         }
     }
 
@@ -609,7 +590,7 @@ fun TypeBadge(
         Text(
             text = type.displayName(language),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            color = androidx.compose.ui.graphics.Color.White,
+            color = type.onColor,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )

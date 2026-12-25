@@ -7,9 +7,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import com.pokechain.data.models.PvERankingEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,7 +48,20 @@ class PvEScrapingEngine(private val activity: Activity) {
 
     suspend fun init() = withContext(Dispatchers.Main) {
         // If init already in progress, wait for it; if already done, return
-        readyDeferred?.let { it.await(); return@withContext }
+        while (true) {
+            val pending = readyDeferred ?: break
+            try {
+                pending.await()
+                return@withContext
+            } catch (e: TimeoutCancellationException) {
+                throw e
+            } catch (e: CancellationException) {
+                // Se canceló quien inicializaba (p. ej. salió de su pantalla), no
+                // nosotros: tomar el relevo en vez de heredar su cancelación
+                currentCoroutineContext().ensureActive()
+                if (readyDeferred === pending) readyDeferred = null
+            }
+        }
         val pageReady = CompletableDeferred<Unit>()
         readyDeferred = pageReady
         var wv: WebView? = null
@@ -87,6 +103,16 @@ class PvEScrapingEngine(private val activity: Activity) {
             pageReady.completeExceptionally(e)
             readyDeferred = null
             throw e
+        }
+    }
+
+    /** Precalienta la WebView sin propagar fallos: quien pida datos ya verá el error. */
+    suspend fun warmUp() {
+        try {
+            init()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            android.util.Log.w("PvEScrapingEngine", "Precalentamiento fallido: ${e.message}")
         }
     }
 

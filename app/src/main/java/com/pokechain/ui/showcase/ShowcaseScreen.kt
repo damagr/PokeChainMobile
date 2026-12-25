@@ -1,12 +1,5 @@
 package com.pokechain.ui.showcase
 
-import android.app.Activity
-import android.content.Intent
-import android.media.projection.MediaProjectionManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,19 +8,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ScreenshotMonitor
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -43,26 +34,25 @@ import com.pokechain.data.dialgadex.PokemonTypeProvider
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.Strings
 import com.pokechain.data.scanner.ScannerMode
-import com.pokechain.data.scanner.ScannerState
-import com.pokechain.data.scanner.ScreenScannerService
+import com.pokechain.ui.components.CopyIconButton
+import com.pokechain.ui.components.LoadErrorCard
+import com.pokechain.ui.scanner.rememberScannerLauncher
 import com.pokechain.data.showcase.ShowcaseCalculator
 import com.pokechain.data.showcase.ShowcaseDataProvider
 import com.pokechain.data.showcase.ShowcaseResult
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShowcaseScreen(
     language: AppLanguage,
+    typeProvider: PokemonTypeProvider,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val translator = remember { NameTranslator(context) }
-    val typeProvider = remember { PokemonTypeProvider() }
     val showcaseProvider = remember { ShowcaseDataProvider(context) }
-    val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val heightFocus = remember { FocusRequester() }
     val weightFocus = remember { FocusRequester() }
     val atkFocus = remember { FocusRequester() }
@@ -70,32 +60,27 @@ fun ShowcaseScreen(
     val hpFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
-    var searchText by remember { mutableStateOf(TextFieldValue("")) }
+    var searchText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showDropdown by remember { mutableStateOf(false) }
-    var selectedEntry by remember { mutableStateOf<PokemonTypeEntry?>(null) }
-    var selectedFormKey by remember { mutableStateOf("") }
+    var selectedEntry by rememberSaveable { mutableStateOf<PokemonTypeEntry?>(null) }
+    var selectedFormKey by rememberSaveable { mutableStateOf("") }
     var formMenuExpanded by remember { mutableStateOf(false) }
     var isLoadingTypes by remember { mutableStateOf(true) }
-    var typeLoadError by remember { mutableStateOf<String?>(null) }
+    var typeLoadFailed by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
 
     // ── Input state ───────────────────────────────────────────────
-    var heightText by remember { mutableStateOf("") }
-    var weightText by remember { mutableStateOf("") }
-    var atkIvText by remember { mutableStateOf("") }
-    var defIvText by remember { mutableStateOf("") }
-    var hpIvText by remember { mutableStateOf("") }
+    var heightText by rememberSaveable { mutableStateOf("") }
+    var weightText by rememberSaveable { mutableStateOf("") }
+    var atkIvText by rememberSaveable { mutableStateOf("") }
+    var defIvText by rememberSaveable { mutableStateOf("") }
+    var hpIvText by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
-        try {
-            typeProvider.ensureLoaded()
-        } catch (e: Exception) {
-            typeLoadError = when (language) {
-                AppLanguage.EN -> "Failed to load Pokémon data: ${e.message}"
-                AppLanguage.ES -> "Error al cargar datos Pokémon: ${e.message}"
-            }
-        } finally {
-            isLoadingTypes = false
-        }
+    LaunchedEffect(loadAttempt) {
+        isLoadingTypes = true
+        typeProvider.ensureLoaded() // no lanza: si falla, isLoaded sigue en false
+        typeLoadFailed = !typeProvider.isLoaded
+        isLoadingTypes = false
     }
 
     val normalizedQuery = searchText.text.trim().trimStart('#')
@@ -116,37 +101,7 @@ fun ShowcaseScreen(
     }
 
     // ── Escáner en vivo (lectura de pantalla de Pokémon GO) ───────
-    LaunchedEffect(Unit) { ScannerState.mode = ScannerMode.SHOWCASE }
-
-    val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
-
-    val overlaySettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { /* vuelve de Ajustes: retry manual con el icono */ }
-
-    val projectionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            ScannerState.language = language
-            ScannerState.mode = ScannerMode.SHOWCASE
-            ScannerState.reset()
-            ScreenScannerService.start(context, result.resultCode, result.data!!)
-        }
-    }
-
-    fun startScannerFlow() {
-        if (!Settings.canDrawOverlays(context)) {
-            overlaySettingsLauncher.launch(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
-                )
-            )
-        } else {
-            projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
-        }
-    }
+    val startScanner = rememberScannerLauncher(ScannerMode.SHOWCASE, language)
 
     // ── Live calculation — same rules as pokexperience.com/showcase ──
     val height = heightText.replace(',', '.').toDoubleOrNull()
@@ -204,7 +159,7 @@ fun ShowcaseScreen(
                 actions = {
                     // Escáner en vivo: lee la ficha + Valoración de Pokémon GO
                     IconButton(
-                        onClick = { startScannerFlow() },
+                        onClick = startScanner,
                         enabled = true
                     ) {
                         Icon(
@@ -220,6 +175,8 @@ fun ShowcaseScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -232,7 +189,10 @@ fun ShowcaseScreen(
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { newValue ->
+                        val textChanged = newValue.text != searchText.text
                         searchText = newValue
+                        // Mover el cursor también llama aquí: no debe borrar la selección
+                        if (!textChanged) return@OutlinedTextField
                         showDropdown = true
                         selectedEntry = null
                         selectedFormKey = ""
@@ -246,7 +206,7 @@ fun ShowcaseScreen(
                     trailingIcon = {
                         if (searchText.text.isNotEmpty()) {
                             IconButton(onClick = { clearSelection() }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = Strings.clear(language))
                             }
                         }
                     }
@@ -276,20 +236,8 @@ fun ShowcaseScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            typeLoadError?.let { err ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = err,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+            if (typeLoadFailed) {
+                LoadErrorCard(Strings.loadFailed(language), language, onRetry = { loadAttempt++ })
             }
 
             // ── Species card: sprite, form, base/max size ─────────
@@ -413,7 +361,7 @@ fun ShowcaseScreen(
                     .fillMaxWidth()
                     .focusRequester(heightFocus),
                 label = { Text(Strings.showcaseHeight(language)) },
-                placeholder = { Text("e.g. 2.10") },
+                placeholder = { Text(Strings.example(language, "2.10")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
@@ -430,7 +378,7 @@ fun ShowcaseScreen(
                     .fillMaxWidth()
                     .focusRequester(weightFocus),
                 label = { Text(Strings.showcaseWeight(language)) },
-                placeholder = { Text("e.g. 120.5") },
+                placeholder = { Text(Strings.example(language, "120.5")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
@@ -502,7 +450,7 @@ fun ShowcaseScreen(
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = {
-                        focusManager.clearFocus()
+                        keyboard?.hide()
                     })
                 )
             }
@@ -682,13 +630,12 @@ private fun ShowcaseResultCard(
                 Text(
                     text = Strings.showcaseCapped(language, result.maxH, result.maxW),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFFBBF24) // amber-400
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
             // ── Copy score (GO name) ────────────────────────────────
             val goName = "${result.total}/1178"
-            val clipboardManager = LocalClipboardManager.current
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 10.dp),
@@ -706,18 +653,7 @@ private fun ShowcaseResultCard(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(goName))
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                CopyIconButton(text = goName, language = language)
             }
         }
     }

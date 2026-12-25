@@ -1,12 +1,5 @@
 package com.pokechain.ui.iv
 
-import android.app.Activity
-import android.content.Intent
-import android.media.projection.MediaProjectionManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,19 +8,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ScreenshotMonitor
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -46,92 +37,53 @@ import com.pokechain.data.models.BaseStats
 import com.pokechain.data.models.PokemonType
 import com.pokechain.data.models.Strings
 import com.pokechain.data.scanner.ScannerMode
-import com.pokechain.data.scanner.ScannerState
-import kotlinx.coroutines.launch
+import com.pokechain.ui.components.CopyIconButton
+import com.pokechain.ui.components.LoadErrorCard
+import com.pokechain.ui.scanner.rememberScannerLauncher
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IvScreen(
     language: AppLanguage,
+    typeProvider: PokemonTypeProvider,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val translator = remember { NameTranslator(context) }
-    val typeProvider = remember { PokemonTypeProvider() }
-    val scope = rememberCoroutineScope()
-    val clipboardManager = LocalClipboardManager.current
-    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val cpFocus = remember { FocusRequester() }
     val atkFocus = remember { FocusRequester() }
     val defFocus = remember { FocusRequester() }
     val staFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
-    var searchText by remember { mutableStateOf(TextFieldValue("")) }
+    var searchText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showDropdown by remember { mutableStateOf(false) }
-    var selectedEntry by remember { mutableStateOf<PokemonTypeEntry?>(null) }
+    var selectedEntry by rememberSaveable { mutableStateOf<PokemonTypeEntry?>(null) }
     var isLoadingTypes by remember { mutableStateOf(true) }
-    var typeLoadError by remember { mutableStateOf<String?>(null) }
+    var typeLoadFailed by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
 
     // ── IV input state ────────────────────────────────────────────
-    var cpText by remember { mutableStateOf("") }
-    var atkIvText by remember { mutableStateOf("") }
-    var defIvText by remember { mutableStateOf("") }
-    var staIvText by remember { mutableStateOf("") }
+    var cpText by rememberSaveable { mutableStateOf("") }
+    var atkIvText by rememberSaveable { mutableStateOf("") }
+    var defIvText by rememberSaveable { mutableStateOf("") }
+    var staIvText by rememberSaveable { mutableStateOf("") }
 
     // ── Results state ─────────────────────────────────────────────
-    var results by remember { mutableStateOf<List<IvResult>>(emptyList()) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var hasCalculated by remember { mutableStateOf(false) }
+    var results by rememberSaveable { mutableStateOf<List<IvResult>>(emptyList()) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var hasCalculated by rememberSaveable { mutableStateOf(false) }
 
     // ── Escáner en vivo (lectura de pantalla de Pokémon GO) ───────
-    LaunchedEffect(Unit) { ScannerState.mode = ScannerMode.IV }
-    val scanRunning by ScannerState.isRunning.collectAsState()
+    val startScanner = rememberScannerLauncher(ScannerMode.IV, language)
 
-    val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
-
-    val overlaySettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { /* el usuario vuelve de Ajustes: retry manual con el icono */ }
-
-    val projectionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            ScannerState.language = language
-            ScannerState.reset()
-            com.pokechain.data.scanner.ScreenScannerService.start(
-                context, result.resultCode, result.data!!
-            )
-        }
-    }
-
-    fun startScannerFlow() {
-        if (!Settings.canDrawOverlays(context)) {
-            // El overlay flotante necesita el permiso especial: guiar a Ajustes
-            overlaySettingsLauncher.launch(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
-                )
-            )
-        } else {
-            projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        try {
-            typeProvider.ensureLoaded()
-        } catch (e: Exception) {
-            typeLoadError = when (language) {
-                AppLanguage.EN -> "Failed to load Pokémon data: ${e.message}"
-                AppLanguage.ES -> "Error al cargar datos Pokémon: ${e.message}"
-            }
-        } finally {
-            isLoadingTypes = false
-        }
+    LaunchedEffect(loadAttempt) {
+        isLoadingTypes = true
+        typeProvider.ensureLoaded() // no lanza: si falla, isLoaded sigue en false
+        typeLoadFailed = !typeProvider.isLoaded
+        isLoadingTypes = false
     }
 
     val suggestions = remember(searchText.text, typeProvider.isLoaded) {
@@ -197,7 +149,7 @@ fun IvScreen(
                 actions = {
                     // Escáner en vivo: lee PC e IVs de la pantalla de Pokémon GO
                     IconButton(
-                        onClick = { startScannerFlow() },
+                        onClick = startScanner,
                         enabled = !isLoadingTypes
                     ) {
                         Icon(
@@ -213,6 +165,8 @@ fun IvScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -225,7 +179,10 @@ fun IvScreen(
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { newValue ->
+                        val textChanged = newValue.text != searchText.text
                         searchText = newValue
+                        // Mover el cursor también llama aquí: no debe borrar la selección
+                        if (!textChanged) return@OutlinedTextField
                         showDropdown = true
                         selectedEntry = null
                         cpText = ""
@@ -254,7 +211,7 @@ fun IvScreen(
                                 hasCalculated = false
                                 errorMessage = null
                             }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = Strings.clear(language))
                             }
                         }
                     }
@@ -296,27 +253,15 @@ fun IvScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            typeLoadError?.let { err ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = err,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+            if (typeLoadFailed) {
+                LoadErrorCard(Strings.loadFailed(language), language, onRetry = { loadAttempt++ })
             }
 
             // ── CP input ──────────────────────────────────────────
             OutlinedTextField(
                 value = cpText,
                 onValueChange = {
-                    cpText = it
+                    cpText = it.filter { c -> c in '0'..'9' }.take(5)
                     hasCalculated = false
                 },
                 modifier = Modifier
@@ -393,14 +338,17 @@ fun IvScreen(
                     ),
                     keyboardActions = KeyboardActions(onDone = {
                         performCalculation()
-                        focusManager.clearFocus()
+                        keyboard?.hide()
                     })
                 )
             }
 
             // ── Calculate button ──────────────────────────────────
             Button(
-                onClick = { performCalculation() },
+                onClick = {
+                    performCalculation()
+                    keyboard?.hide()
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = selectedEntry != null && !isLoadingTypes
             ) {
@@ -492,10 +440,10 @@ private fun IvResultCard(
     val maxLevel = 51.0
     val minLevel = result.level
     val hasRange = maxLevel > minLevel
-    var targetLevel by remember { mutableStateOf(minLevel) }
+    var targetLevel by rememberSaveable(minLevel) { mutableStateOf(minLevel) }
 
     // ── Shadow cost state ────────────────────────────────────────
-    var isShadow by remember { mutableStateOf(false) }
+    var isShadow by rememberSaveable { mutableStateOf(false) }
 
     // Ensure target stays in bounds when result.level changes
     LaunchedEffect(minLevel) {
@@ -547,7 +495,6 @@ private fun IvResultCard(
             Text(
                 text = formatPerfection(result.perfection, language),
                 style = MaterialTheme.typography.labelMedium,
-                color = perfectionColor,
                 fontWeight = FontWeight.Bold
             )
 
@@ -682,7 +629,6 @@ private fun IvResultCard(
             // ── GO Name (copyable) ─────────────────────────────────
             val roundedPct = result.perfection.roundToInt()
             val goName = buildGoName(pokemonName, roundedPct)
-            val clipboardManager = LocalClipboardManager.current
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 10.dp),
@@ -700,18 +646,7 @@ private fun IvResultCard(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(goName))
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                CopyIconButton(text = goName, language = language)
             }
         }
     }

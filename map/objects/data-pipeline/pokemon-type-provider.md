@@ -27,14 +27,14 @@ The app has no local species database; the GameMaster from pvpoke is the only sp
 
 ## If you change this
 
-- **Hits:** Pokédex detail screen, type/global rankings sprites and names, IV calculator species search, shared `pveTypeProvider` in `MainScreen.kt:54`.
+- **Hits:** Pokédex detail screen, type/global rankings sprites and names, IV calculator species search, shared `pveTypeProvider` in `MainScreen.kt:60`.
 - **Does not hit:** PvE/PvP ranking extraction (engines), Max snapshot parsing, update check.
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `MainScreen` (`ui/MainScreen.kt:54`), passed to screens | shared instance |
+| `MainScreen` (`ui/MainScreen.kt:60`), passed to screens | shared instance |
 | `TypesScreen`, `TypeRankingScreen`, `MaxRankingScreen`, `IvScreen` | read entries/sprites |
 
 ## See

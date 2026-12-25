@@ -23,4 +23,4 @@ data class PvERankingEntry(
     val pct: Double? = null,
     val originalRank: Int = 0,
     val spriteUrl: String? = null,
-)
+) : java.io.Serializable

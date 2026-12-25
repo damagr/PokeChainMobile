@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/MainScreen.kt:37
+entity: app/src/main/java/com/pokechain/ui/MainScreen.kt:39
 ---
 # MainScreen and MainActivity
 
@@ -16,9 +16,9 @@ Single-activity Compose app: navigation is a private `Screen` enum switched in o
 ## Shape
 
 - `MainActivity` (`MainActivity.kt:11`) sets edge-to-edge and `MainScreen()` in `PokeChainTheme`.
-- `MainScreen` (`:37`): `Screen` enum (`:34`) with HOME, CHAIN, TYPES, TYPE_RANKING, MAX_RANKING, IV_CALC, SHOWCASE; state for `language`, `pokedexEntryRequest`/`pokedexCameFrom` (`:65-71`); shared `pveEngine`, `maxEngine`, `pveTypeProvider` (`:50-56`); `BackHandler` predictive-back rules (`:90`).
-- Startup update check (`:75-88`) calls [version-checker.md](../data-pipeline/version-checker.md); `UpdateDialog` (`:224`), `downloadApk` (`:317`), `installApk` (`:353`).
-- Routes pass callbacks to `HomeScreen`, `ChainScreen`, `TypesScreen` (`:121`), `TypeRankingScreen`, `MaxRankingScreen`, `IvScreen` (`:161`), `ShowcaseScreen` (`:169`).
+- `MainScreen` (`:39`): `Screen` enum (`:36`) with HOME, CHAIN, TYPES, TYPE_RANKING, MAX_RANKING, IV_CALC, SHOWCASE; `language` persisted in the `settings` SharedPreferences; route saved across activity recreation; `pokedexEntryRequest`/`pokedexCameFrom` (`:71`); shared `pveEngine`, `maxEngine`, `pveTypeProvider` (`:56`); `BackHandler` predictive-back rules (`:95`).
+- Startup update check (`:82`) calls [version-checker.md](../data-pipeline/version-checker.md); `UpdateDialog` (`:235`), `downloadApk` (`:326`), `installApk` (`:366`).
+- Routes pass callbacks to `HomeScreen`, `ChainScreen`, `TypesScreen` (`:130`), `TypeRankingScreen`, `MaxRankingScreen`, `IvScreen` (`:170`), `ShowcaseScreen` (`:179`).
 
 ## Connected to
 

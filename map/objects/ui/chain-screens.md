@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/ChainScreen.kt:31
+entity: app/src/main/java/com/pokechain/ui/ChainScreen.kt:34
 ---
 # Chain screens (PvP / PvE / Limpiar)
 
@@ -15,10 +15,11 @@ All three produce a copyable search string, so `ChainScreen` is a tab shell whil
 
 ## Shape
 
-- `ChainScreen` (`ChainScreen.kt:31`): `tabs = PvP, PvE, Limpiar` (`:36`), `TabRow` (`:104`), routes to `PvPScreen`, `PvEScreen`, `CleanScreen` (`:113-116`); hidden advanced-mode tap gesture (`:43-48`).
-- `PvPScreen` (`ui/pvp/PvPScreen.kt:25`): `startPvPFetch` (`:301`) uses `PvPokeApi.fetchGameMaster` + `PvPDataProcessor` with `PvPFilterParams` (league/cup, XL/shadow/elite filters).
-- `PvEScreen` (`ui/pve/PvEScreen.kt:24`): creates/uses `PvEScrapingEngine` (`:29`), `engine.compute` (`:112`), filters `matchesPvEFilter` (`:373`, unreleased/dark/etc).
-- `CleanScreen` (`ui/clean/CleanScreen.kt:37`): `cleanAttributes` table (`:21`) and toggles; builds string in `SearchStringCard`.
+- `ChainScreen(language, engine, onBack)` (`ChainScreen.kt:34`): `TabRow` (`:112`) routes to `PvPScreen`, `PvEScreen`, `CleanScreen` inside a per-tab `SaveableStateProvider` (`:121`), so each tab keeps its form and result; hidden advanced-mode tap gesture (`:49`).
+- `PvPScreen` (`ui/pvp/PvPScreen.kt:24`): `doGenerate` (`:53`) uses `PvPokeApi` + `PvPDataProcessor`; `buildPvPSearchString` (`:181`) is the pure string builder.
+- `PvEScreen` (`ui/pve/PvEScreen.kt:27`): uses the shared `PvEScrapingEngine` from `MainScreen`; `doGenerate` (`:62`), `buildPvESearchString` (`:193`), `matchesPvEFilter` (`:222`).
+- Both keep `generated` (the filters a result was built with) apart from the editable `filters`, so changing a chip or the language never relabels an old result.
+- `CleanScreen` (`ui/clean/CleanScreen.kt:40`): `cleanAttributes` table (`:24`) and toggles; builds string in `SearchStringCard`.
 
 ## Connected to
 

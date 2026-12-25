@@ -12,7 +12,7 @@ data class PokemonTypeEntry(
     val name: String,
     val types: List<PokemonType>,
     val baseStats: BaseStats? = null,
-) {
+) : java.io.Serializable {
     val isBaseForm: Boolean get() = !speciesId.contains("_")
 
     /** PokeAPI sprite ID — base forms use dex, alternate forms use hardcoded IDs */

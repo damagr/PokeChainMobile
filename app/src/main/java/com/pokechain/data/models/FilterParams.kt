@@ -7,7 +7,7 @@ data class PvPFilterParams(
     val includeElite: Boolean = true,
     val count: Int = 20,
     val fromRank: Int = 1
-)
+) : java.io.Serializable
 
 enum class PvPLeague(val cp: Int, val cup: String? = null) {
     GREAT(1500),
@@ -52,7 +52,7 @@ data class PvEFilterParams(
     val casualShadow: Boolean = false,
     val count: Int = 20,
     val fromRank: Int = 1
-)
+) : java.io.Serializable
 
 enum class AppLanguage(val code: String) {
     ES("es"),

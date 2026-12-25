@@ -26,7 +26,30 @@ object Strings {
     fun copy(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Copy"; AppLanguage.ES -> "Copiar" }
     fun copied(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Copied!"; AppLanguage.ES -> "Copiado" }
     fun close(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Close"; AppLanguage.ES -> "Cerrar" }
-    fun copyError(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Copy error"; AppLanguage.ES -> "Copiar error" }
+    fun copyError(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Copy error details"; AppLanguage.ES -> "Copiar detalles del error" }
+    fun clear(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Clear"; AppLanguage.ES -> "Borrar" }
+    fun expand(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Expand"; AppLanguage.ES -> "Desplegar" }
+    fun collapse(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Collapse"; AppLanguage.ES -> "Plegar" }
+    fun loadFailed(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "Couldn't load the data. Check your connection and try again."
+        AppLanguage.ES -> "No se pudieron cargar los datos. Revisa tu conexión e inténtalo de nuevo."
+    }
+    fun shadowOnly(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Shadow only"; AppLanguage.ES -> "Solo oscuros" }
+    fun advancedChainPrefix(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Advanced"; AppLanguage.ES -> "Cadena" }
+    fun advancedChainSuffix(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Chain"; AppLanguage.ES -> "Avanzada" }
+    fun versions(lang: AppLanguage, current: String, latest: String) = when (lang) {
+        AppLanguage.EN -> "Current: v$current\nLatest: v$latest"
+        AppLanguage.ES -> "Actual: v$current\nNueva: v$latest"
+    }
+    fun maxDamage(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max Damage"; AppLanguage.ES -> "Daño Max" }
+    fun example(lang: AppLanguage, value: String) = when (lang) { AppLanguage.EN -> "e.g. $value"; AppLanguage.ES -> "p. ej. $value" }
+    fun continueLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Continue"; AppLanguage.ES -> "Continuar" }
+    fun cancel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Cancel"; AppLanguage.ES -> "Cancelar" }
+    fun scannerTitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Live scanner"; AppLanguage.ES -> "Escáner en vivo" }
+    fun scannerExplanation(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "A floating chip reads your Pokémon GO screen and shows the result ready to copy.\n\nIt needs permission to display over other apps. Allow it for PokeChain in the next screen, come back and tap the scan icon again."
+        AppLanguage.ES -> "Un chip flotante lee la pantalla de Pokémon GO y muestra el resultado listo para copiar.\n\nNecesita permiso para mostrarse sobre otras apps. Actívalo para PokeChain en la pantalla siguiente, vuelve y toca otra vez el icono de escanear."
+    }
     fun xlCandy(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "XL Candy"; AppLanguage.ES -> "Caramelos XL" }
     fun shadowLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Shadow"; AppLanguage.ES -> "Oscuro" }
     fun eliteMove(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Elite Move"; AppLanguage.ES -> "Mov. Élite" }
@@ -54,8 +77,8 @@ object Strings {
     fun tagPrimal(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Primal"; AppLanguage.ES -> "Primigenio" }
     fun maxCount(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max 300"; AppLanguage.ES -> "Máx. 300" }
     fun enterPositiveCount(lang: AppLanguage) = when (lang) {
-        AppLanguage.EN -> "Enter a positive number of Pokémon to display"
-        AppLanguage.ES -> "Introduce una cantidad positiva de Pokémon a mostrar"
+        AppLanguage.EN -> "Enter a number from 1 to 300"
+        AppLanguage.ES -> "Introduce un número del 1 al 300"
     }
     fun enterPositiveRange(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "Enter a valid range (From < To, max 300)"
@@ -287,7 +310,10 @@ object Strings {
         AppLanguage.EN -> "Results: $count Pokémon, string of $chars characters"
         AppLanguage.ES -> "Resultados: $count Pokémon, cadena de $chars caracteres"
     }
-    fun pveFiltered(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "filtered"; AppLanguage.ES -> "filtrados" }
+    fun chainNoMatches(lang: AppLanguage) = when (lang) {
+        AppLanguage.EN -> "No Pokémon match these filters. Try more results or fewer filters."
+        AppLanguage.ES -> "Ningún Pokémon cumple estos filtros. Prueba con más resultados o menos filtros."
+    }
     fun retry(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Retry"; AppLanguage.ES -> "Reintentar" }
 
     // ── Pokédex type ranking ───────────────────────────────────

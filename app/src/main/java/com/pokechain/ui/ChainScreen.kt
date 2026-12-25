@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.pokechain.R
+import com.pokechain.data.dialgadex.PvEScrapingEngine
 import com.pokechain.ui.pve.PvEScreen
 import com.pokechain.ui.pvp.PvPScreen
 import com.pokechain.ui.clean.CleanScreen
@@ -30,14 +33,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChainScreen(
     language: AppLanguage,
+    engine: PvEScrapingEngine,
     onBack: () -> Unit
 ) {
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
     val tabs = listOf("PvP", "PvE", Strings.cleanTab(language))
 
-    var advancedMode by remember { mutableStateOf(false) }
+    var advancedMode by rememberSaveable { mutableStateOf(false) }
     var tapCount by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    // Cada pestaña conserva su formulario y su resultado al cambiar a otra
+    val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(tapCount) {
@@ -63,8 +69,8 @@ fun ChainScreen(
                     if (advancedMode) {
                         Text(
                             buildAnnotatedString {
-                                withStyle(SpanStyle(color = Color(0xFFFFD600))) { append("Cadena") }
-                                withStyle(SpanStyle(color = Color(0xFFFF1744))) { append(" Avanzada") }
+                                withStyle(SpanStyle(color = Color(0xFFFFD600))) { append(Strings.advancedChainPrefix(language)) }
+                                withStyle(SpanStyle(color = Color(0xFFFF1744))) { append(" " + Strings.advancedChainSuffix(language)) }
                             }
                         )
                     } else {
@@ -100,7 +106,9 @@ fun ChainScreen(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+        ) {
             TabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -110,10 +118,12 @@ fun ChainScreen(
                     )
                 }
             }
-            when (selectedTab) {
-                0 -> PvPScreen(language = language, advancedMode = advancedMode)
-                1 -> PvEScreen(language = language, advancedMode = advancedMode)
-                2 -> CleanScreen(language = language)
+            tabStateHolder.SaveableStateProvider(selectedTab) {
+                when (selectedTab) {
+                    0 -> PvPScreen(language = language, advancedMode = advancedMode)
+                    1 -> PvEScreen(engine = engine, language = language, advancedMode = advancedMode)
+                    2 -> CleanScreen(language = language)
+                }
             }
         }
     }

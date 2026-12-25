@@ -34,7 +34,8 @@ dialgadex computes rankings client-side, so there is no plain JSON endpoint; the
 
 | Surface | Role |
 |---|---|
-| `MainScreen` (`ui/MainScreen.kt:51`) + `PvEScreen` (`ui/pve/PvEScreen.kt:29`) | creates, calls, disposes |
+| `MainScreen` (`ui/MainScreen.kt:56`) | creates, disposes |
+| `PvEScreen` (`ui/pve/PvEScreen.kt`) | calls the shared instance |
 | `TypesScreen`, `TypeRankingScreen`, `PvPScreen` | read ranking entries via shared instance |
 
 ## See
