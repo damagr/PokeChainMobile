@@ -120,8 +120,13 @@ class PvEScrapingEngine(private val activity: Activity) {
         if (deferred.isCompleted) return
         view.evaluateJavascript("""
             (function() {
-                return typeof GetStrongestOfOneType === 'function' &&
-                    typeof jb_pkm !== 'undefined' && jb_pkm.length > 0;
+                if (typeof GetStrongestOfOneType !== 'function' ||
+                    typeof jb_pkm === 'undefined' || !jb_pkm || !jb_pkm.length ||
+                    !jb_fm || !jb_cm) return false;
+                // dialgadex parchea jb_pkm (Pokémon anunciados) cuando ya ha cargado todos
+                // sus ficheros: calcular antes da otro ranking. Si ese parche no llega,
+                // a los 20 s se sigue con los datos base
+                return (typeof jb_unpatch !== 'undefined' && !!jb_unpatch) || performance.now() > 20000;
             })();
         """.trimIndent()) { result ->
             if (deferred.isCompleted) return@evaluateJavascript

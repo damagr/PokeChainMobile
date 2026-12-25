@@ -15,9 +15,10 @@ dialgadex computes rankings client-side, so there is no plain JSON endpoint; the
 
 ## Shape
 
-- `class PvEScrapingEngine(activity)` (`:21`); `init()` loads the page (`:46-69`), `computeByType(type, count, suboptimal)` (`:116`), `compute(count)` (`:196`), `destroy()` (`:266`), `parseResults(json)` (`:272`).
-- In-memory `typeCache` / `lastResults` (`:30-35`); empty responses are not cached (`:190`); cache key includes type, count, suboptimal.
-- Rank/fields come from `PvERankingEntryJson` (`:279`) mapped to `PvERankingEntry`.
+- `class PvEScrapingEngine(activity)`; `init()` loads the page, `computeByType(type, count, suboptimal)`, `compute(count)`, `destroy()`, `parseResults(json)`.
+- `pollReady` waits for `jb_unpatch`, not just `jb_pkm`: dialgadex patches announced Pokémon in after loading all its files, and computing earlier returns a different ranking (falls back to base data after 20 s).
+- In-memory `typeCache` / `lastResults`; empty responses are not cached; cache key includes type, count, suboptimal.
+- Rank/fields come from `PvERankingEntryJson` mapped to `PvERankingEntry`.
 
 ## Connected to
 
@@ -34,7 +35,7 @@ dialgadex computes rankings client-side, so there is no plain JSON endpoint; the
 
 | Surface | Role |
 |---|---|
-| `MainScreen` (`ui/MainScreen.kt:56`) | creates, disposes |
+| `MainScreen` (`ui/MainScreen.kt`) | creates, disposes |
 | `PvEScreen` (`ui/pve/PvEScreen.kt`) | calls the shared instance |
 | `TypesScreen`, `TypeRankingScreen`, `PvPScreen` | read ranking entries via shared instance |
 
