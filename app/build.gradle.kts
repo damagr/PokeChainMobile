@@ -13,8 +13,8 @@ android {
         applicationId = "com.pokechain"
         minSdk = 26
         targetSdk = 37
-        versionCode = 120
-        versionName = "1.12.0"
+        versionCode = 121
+        versionName = "2.0.0"
     }
 
     signingConfigs {
