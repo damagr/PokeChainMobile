@@ -222,6 +222,17 @@ object TypeChart {
         return chart[defending]?.get(attacking) ?: 1.0
     }
 
+    /** Multiplicador de daño en Pokémon GO (1,6 por ventaja; 0,625 por resistencia; 0,39 por inmunidad). */
+    fun goMultiplier(attacking: PokemonType, defending: List<PokemonType>): Double =
+        defending.fold(1.0) { total, type ->
+            total * when (getMultiplier(attacking, type)) {
+                2.0 -> 1.6
+                0.5 -> 0.625
+                0.0 -> 0.390625
+                else -> 1.0
+            }
+        }
+
     /**
      * Returns the combined effectiveness for a Pokémon with the given types.
      * @return Pair of (resistances, weaknesses) — attacking types grouped by effect.

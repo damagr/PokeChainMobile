@@ -5,10 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ScreenshotMonitor
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,33 +12,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.pokechain.data.dialgadex.NameTranslator
 import com.pokechain.data.dialgadex.PokemonTypeEntry
 import com.pokechain.data.dialgadex.PokemonTypeProvider
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.Strings
 import com.pokechain.data.scanner.ScannerMode
-import com.pokechain.ui.components.CopyIconButton
-import com.pokechain.ui.components.LoadErrorCard
+import com.pokechain.ui.components.*
 import com.pokechain.ui.scanner.rememberScannerLauncher
+import com.pokechain.ui.theme.headerColors
+import com.pokechain.ui.theme.poke
 import com.pokechain.data.showcase.ShowcaseCalculator
 import com.pokechain.data.showcase.ShowcaseDataProvider
 import com.pokechain.data.showcase.ShowcaseResult
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShowcaseScreen(
     language: AppLanguage,
@@ -60,11 +51,9 @@ fun ShowcaseScreen(
     val hpFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
-    var searchText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
-    var showDropdown by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedEntry by rememberSaveable { mutableStateOf<PokemonTypeEntry?>(null) }
     var selectedFormKey by rememberSaveable { mutableStateOf("") }
-    var formMenuExpanded by remember { mutableStateOf(false) }
     var isLoadingTypes by remember { mutableStateOf(true) }
     var typeLoadFailed by remember { mutableStateOf(false) }
     var loadAttempt by remember { mutableStateOf(0) }
@@ -81,12 +70,6 @@ fun ShowcaseScreen(
         typeProvider.ensureLoaded() // no lanza: si falla, isLoaded sigue en false
         typeLoadFailed = !typeProvider.isLoaded
         isLoadingTypes = false
-    }
-
-    val normalizedQuery = searchText.text.trim().trimStart('#')
-    val suggestions = remember(normalizedQuery, typeProvider.isLoaded, language) {
-        if (!typeProvider.isLoaded) emptyList()
-        else typeProvider.searchAll(normalizedQuery, translator, language).take(30)
     }
 
     val forms = selectedEntry?.let { showcaseProvider.getForms(it.dex) }.orEmpty()
@@ -123,234 +106,104 @@ fun ShowcaseScreen(
         )
     } else null
 
-    fun selectEntry(entry: PokemonTypeEntry) {
-        val name = entry.displayName(language, translator)
-        searchText = TextFieldValue(name, selection = TextRange(name.length))
+    fun selectEntry(entry: PokemonTypeEntry?) {
+        query = ""
         selectedEntry = entry
-        val available = showcaseProvider.getForms(entry.dex)
-        val suffix = entry.speciesId.substringAfter('_', "")
+        val available = entry?.let { showcaseProvider.getForms(it.dex) }.orEmpty()
+        val suffix = entry?.speciesId?.substringAfter('_', "").orEmpty()
         selectedFormKey = if (suffix.isNotEmpty() && suffix in available) suffix
             else available.firstOrNull() ?: ""
-        formMenuExpanded = false
-        showDropdown = false
         resetInputs()
     }
 
-    fun clearSelection() {
-        searchText = TextFieldValue("")
-        selectedEntry = null
-        selectedFormKey = ""
-        formMenuExpanded = false
-        resetInputs()
-    }
+    val entry = selectedEntry
+    val poke = MaterialTheme.poke
+    val (container, content) = entry?.types?.firstOrNull()?.headerColors(poke.dark) ?: (poke.hero to poke.onHero)
 
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = Strings.back(language)
-                        )
-                    }
-                },
-                title = { Text(Strings.showcaseCalculator(language)) },
+            ScreenHeader(
+                title = Strings.showcaseSection(language),
+                language = language,
+                onBack = onBack,
+                container = container,
+                content = content,
                 actions = {
                     // Escáner en vivo: lee la ficha + Valoración de Pokémon GO
-                    IconButton(
-                        onClick = startScanner,
-                        enabled = true
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ScreenshotMonitor,
-                            contentDescription = Strings.ivScanStartShowcase(language)
-                        )
-                    }
+                    ScanButton(language, onClick = startScanner)
+                    if (entry != null) ChangePokemonButton(language) { selectEntry(null) }
                 }
-            )
+            ) {
+                if (entry == null) {
+                    HeaderSearchField(query, { query = it }, language)
+                } else {
+                    val name = entry.displayName(language, translator)
+                    PokemonHero(
+                        overline = if (liveResult != null) name else "#${entry.dex}",
+                        title = liveResult?.total?.toString() ?: name,
+                        caption = liveResult?.let { tierLabel(it, language) }
+                            ?: entry.types.joinToString(" / ") { it.displayName(language) },
+                        spriteUrl = typeProvider.resolveSpriteUrl(entry.dex, entry.name, spriteFormName(selectedFormKey), false),
+                        big = liveResult != null
+                    )
+                }
+            }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        val body = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+        if (entry == null) {
+            Box(body) {
+                PokemonPicker(
+                    query = query,
+                    loading = isLoadingTypes,
+                    failed = typeLoadFailed,
+                    onRetry = { loadAttempt++ },
+                    typeProvider = typeProvider,
+                    translator = translator,
+                    language = language,
+                    onPick = {
+                        keyboard?.hide()
+                        selectEntry(it)
+                    }
+                )
+            }
+        } else Column(
+            modifier = body.verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── Pokémon selector ──────────────────────────────────
-            ExposedDropdownMenuBox(
-                expanded = showDropdown && suggestions.isNotEmpty() && selectedEntry == null,
-                onExpandedChange = { showDropdown = it }
-            ) {
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { newValue ->
-                        val textChanged = newValue.text != searchText.text
-                        searchText = newValue
-                        // Mover el cursor también llama aquí: no debe borrar la selección
-                        if (!textChanged) return@OutlinedTextField
-                        showDropdown = true
-                        selectedEntry = null
-                        selectedFormKey = ""
-                        resetInputs()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryEditable),
-                    placeholder = { Text(Strings.showcaseSelectPokemon(language)) },
-                    singleLine = true,
-                    trailingIcon = {
-                        if (searchText.text.isNotEmpty()) {
-                            IconButton(onClick = { clearSelection() }) {
-                                Icon(Icons.Default.Clear, contentDescription = Strings.clear(language))
-                            }
-                        }
-                    }
-                )
-
-                ExposedDropdownMenu(
-                    expanded = showDropdown && suggestions.isNotEmpty() && selectedEntry == null,
-                    onDismissRequest = { showDropdown = false }
-                ) {
-                    suggestions.forEach { entry ->
-                        DropdownMenuItem(
-                            text = {
-                                val displayName = entry.displayName(language, translator)
-                                Text(
-                                    text = "$displayName  #${entry.dex}",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            onClick = { selectEntry(entry) }
-                        )
+            if (forms.size > 1) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    forms.forEach { key ->
+                        ToggleChip(Strings.showcaseFormName(language, key), key == selectedFormKey) { selectedFormKey = key }
                     }
                 }
             }
-
-            if (isLoadingTypes) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            if (typeLoadFailed) {
-                LoadErrorCard(Strings.loadFailed(language), language, onRetry = { loadAttempt++ })
-            }
-
-            // ── Species card: sprite, form, base/max size ─────────
-            if (selectedEntry != null && sizeEntry != null) {
+            if (sizeEntry != null) {
                 val size = sizeEntry.size
-                val displayName = selectedEntry!!.displayName(language, translator)
-                val form = selectedFormKey
-                val spriteUrl = typeProvider.resolveSpriteUrl(
-                    selectedEntry!!.dex,
-                    selectedEntry!!.name,
-                    spriteFormName(form),
-                    false
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SmallFigure(
+                        "%.2f m, %.1f kg".format(size.baseHeight, size.baseWeight),
+                        Strings.showcaseBase(language),
+                        Modifier.weight(1f)
+                    )
+                    SmallFigure(
+                        "%.2f m, %.1f kg".format(size.maxHeight, size.maxWeight),
+                        Strings.showcaseMaxSize(language),
+                        Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    text = when {
+                        size.isSizeLocked && size.isSuperSize -> Strings.showcaseAlwaysXxl(language)
+                        size.isSizeLocked -> Strings.showcaseSizeLocked(language)
+                        else -> "${Strings.showcaseXxlFrom(language)} %.2f m".format(size.baseHeight * 1.5)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context).data(spriteUrl).crossfade(true).build(),
-                            contentDescription = displayName,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "$displayName  #${selectedEntry!!.dex}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            if (forms.size > 1) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = Strings.showcaseForm(language),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Box {
-                                        OutlinedButton(onClick = { formMenuExpanded = true }) {
-                                            Text(
-                                                Strings.showcaseFormName(language, form),
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                        DropdownMenu(
-                                            expanded = formMenuExpanded,
-                                            onDismissRequest = { formMenuExpanded = false }
-                                        ) {
-                                            forms.forEach { key ->
-                                                DropdownMenuItem(
-                                                    text = { Text(Strings.showcaseFormName(language, key)) },
-                                                    onClick = {
-                                                        selectedFormKey = key
-                                                        formMenuExpanded = false
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "${Strings.showcaseBase(language)} %.2f m · %.1f kg".format(
-                                    size.baseHeight, size.baseWeight
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${Strings.showcaseMaxSize(language)} %.2f m · %.1f kg".format(
-                                    size.maxHeight, size.maxWeight
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (size.isSizeLocked) {
-                                Text(
-                                    text = if (size.isSuperSize) Strings.showcaseAlwaysXxl(language)
-                                           else Strings.showcaseSizeLocked(language),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else {
-                                Text(
-                                    text = "${Strings.showcaseXxlFrom(language)} %.2f m".format(
-                                        size.baseHeight * 1.5
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (selectedEntry != null && forms.isEmpty()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = Strings.showcaseNoData(language),
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+            } else if (forms.isEmpty()) {
+                ErrorMessage(Strings.showcaseNoData(language))
             }
 
             // ── Height input ──────────────────────────────────────
@@ -456,24 +309,17 @@ fun ShowcaseScreen(
             }
 
             // ── Result (live) ─────────────────────────────────────
-            if (liveResult != null && sizeEntry != null) {
-                ShowcaseResultCard(
-                    result = liveResult,
-                    speciesName = selectedEntry?.displayName(language, translator) ?: sizeEntry.name,
-                    language = language
-                )
+            if (liveResult != null) {
+                ShowcaseBreakdown(liveResult, language)
+                val score = "${liveResult.total}/1178"
+                CopyButton(Strings.copyValue(language, score), score, language)
             } else {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = Strings.showcasePrompt(language),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = Strings.showcasePrompt(language),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-
-            Spacer(Modifier.height(8.dp))
         }
     }
 }
@@ -492,192 +338,60 @@ private fun spriteFormName(formKey: String): String = when (formKey) {
     }
 }
 
+private fun tierLabel(result: ShowcaseResult, language: AppLanguage): String = when {
+    result.total >= 1100 -> Strings.showcaseTrophy(language)
+    result.total >= 1000 -> Strings.showcaseExcellent(language)
+    result.total >= 850 -> Strings.showcaseGood(language)
+    else -> Strings.showcaseBelow(language)
+}
+
+/** De dónde salen los puntos. */
 @Composable
-private fun ShowcaseResultCard(
-    result: ShowcaseResult,
-    speciesName: String,
-    language: AppLanguage
-) {
-    val tier = when {
-        result.total >= 1100 -> Pair(
-            Strings.showcaseTrophy(language),
-            Color(0xFF34D399) // emerald-400
-        )
-        result.total >= 1000 -> Pair(
-            Strings.showcaseExcellent(language),
-            Color(0xFF34D399)
-        )
-        result.total >= 850 -> Pair(
-            Strings.showcaseGood(language),
-            MaterialTheme.colorScheme.primary
-        )
-        else -> Pair(
-            Strings.showcaseBelow(language),
-            MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
+private fun ShowcaseBreakdown(result: ShowcaseResult, language: AppLanguage) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // ── Header: species name + total score ─────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = speciesName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "${Strings.showcaseBreakdown(language)} (${result.total} ${Strings.showcaseMax(language)})",
+                style = MaterialTheme.typography.titleLarge
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallFigure(
+                    result.heightPts.roundToInt().toString(),
+                    when (language) { AppLanguage.EN -> "Height"; AppLanguage.ES -> "Altura" },
+                    Modifier.weight(1f)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = result.total.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = Strings.showcaseMax(language),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                SmallFigure(
+                    result.weightPts.roundToInt().toString(),
+                    when (language) { AppLanguage.EN -> "Weight"; AppLanguage.ES -> "Peso" },
+                    Modifier.weight(1f)
+                )
+                SmallFigure(
+                    if (result.haveIvs) result.ivPts.roundToInt().toString() else "–",
+                    Strings.showcaseIvLabel(language),
+                    Modifier.weight(1f)
+                )
+                SmallFigure(
+                    if (result.xxlPts > 0) result.xxlPts.toString() else "–",
+                    Strings.showcaseXxlBonus(language),
+                    Modifier.weight(1f)
+                )
             }
-
-            // ── Badges row ────────────────────────────────────────
-            Row(
-                modifier = Modifier.padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (result.isXXL) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Text(
-                            text = "XXL",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-                if (result.isXXS) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Text(
-                            text = "XXS",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // ── Tier label ────────────────────────────────────────
             Text(
-                text = tier.first,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = tier.second
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            // ── Breakdown ─────────────────────────────────────────
-            Text(
-                text = Strings.showcaseBreakdown(language),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
-
-            BreakdownRow(
-                label = when (language) { AppLanguage.EN -> "Height"; AppLanguage.ES -> "Altura" },
-                value = result.heightPts.roundToInt().toString(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            BreakdownRow(
-                label = when (language) { AppLanguage.EN -> "Weight"; AppLanguage.ES -> "Peso" },
-                value = result.weightPts.roundToInt().toString(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            BreakdownRow(
-                label = Strings.showcaseIvLabel(language),
-                value = if (result.haveIvs) result.ivPts.roundToInt().toString() else "—",
-                modifier = Modifier.fillMaxWidth()
-            )
-            BreakdownRow(
-                label = Strings.showcaseXxlBonus(language),
-                value = if (result.xxlPts > 0) result.xxlPts.toString() else "—",
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-
-            Text(
-                text = "${"%.2f".format(result.ratio)} ${Strings.showcaseRatio(language)}",
-                style = MaterialTheme.typography.bodySmall,
+                text = "%.2f ".format(result.ratio) + Strings.showcaseRatio(language) + when {
+                    result.isXXL -> ", XXL"
+                    result.isXXS -> ", XXS"
+                    else -> ""
+                },
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (result.capped) {
                 Text(
                     text = Strings.showcaseCapped(language, result.maxH, result.maxW),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )
             }
-
-            // ── Copy score (GO name) ────────────────────────────────
-            val goName = "${result.total}/1178"
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 10.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = goName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                CopyIconButton(text = goName, language = language)
-            }
         }
-    }
-}
-
-@Composable
-private fun BreakdownRow(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium
-        )
     }
 }

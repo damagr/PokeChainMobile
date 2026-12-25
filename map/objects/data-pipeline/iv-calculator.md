@@ -35,7 +35,7 @@ The game gives only CP (and optionally HP) plus IVs; multiple levels can produce
 
 | Surface | Role |
 |---|---|
-| `IvScreen` (`ui/iv/IvScreen.kt:125,455,458`) | calculate + project + cost |
+| `IvScreen` (`ui/iv/IvScreen.kt`) | calculate + project + cost |
 | scanner overlay (`ui/scanner/ScannerOverlay.kt:298`) | superscript perfection |
 
 ## See

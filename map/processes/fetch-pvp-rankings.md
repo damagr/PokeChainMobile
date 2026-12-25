@@ -20,7 +20,7 @@ pvpoke provides JSON data directly; network errors must yield `null` (LaunchedEf
 
 1. `PvPokeApi.fetchGameMaster()` (`PvPokeApi.kt:39`) → `GameMasterResponse?`; `fetchRankings(cp, cup)` (`:59`) → cached `List<PvPRawEntry>?`.
 2. `PvPDataProcessor(gameMaster).processRankings(raw, filters)` (`PvPDataProcessor.kt:10`) applies `count`, maps to `PvPResult` (`:90`), filters (`:75`) and dedupes base species.
-3. `PvPScreen.startPvPFetch` (`ui/pvp/PvPScreen.kt:301`) builds league/cup chains and applies filters; `PvEScreen` also requests GameMaster (`:116`).
+3. `PvPScreen.startPvPFetch` (`ui/pvp/PvPScreen.kt`) builds league/cup chains and applies filters; `PvEScreen` also requests GameMaster (`:116`).
 4. Pokédex detail `TypesScreen` fetches each league in parallel (`fetchLeagueRank` `:779`), `resolveDex` (`:795`), `buildFormRanks` (`:745`).
 5. `PokemonTypeProvider.ensureLoaded` uses the same GameMaster fetch (`PokemonTypeProvider.kt:365`) and shares it across screens.
 

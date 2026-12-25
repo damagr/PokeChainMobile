@@ -35,7 +35,7 @@ If the device cannot reach Dittobase, the Max screen still has data from the las
 | Surface | Role |
 |---|---|
 | `MaxBattleLoader` | reads entries/date |
-| `MaxRankingScreen` (`ui/types/MaxRankingScreen.kt:55`) | loads once with `remember` |
+| `MaxRankingScreen` (`ui/types/MaxRankingScreen.kt`) | loads once with `remember` |
 
 ## See
 

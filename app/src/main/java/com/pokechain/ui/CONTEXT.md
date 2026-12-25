@@ -13,11 +13,12 @@ Do NOT load: network engines or parser internals; call `data/` through its publi
 
 ## Process
 
-1. Navigation lives only in `MainScreen.kt` (`Screen` enum line 36, `when` routes line 104+); back behavior uses `BackHandler` and `leaveTypes()` for ranking → Pokédex return (lines 71-102).
-2. Shared long-lived engines (`PvEScrapingEngine`, `MaxBattleScrapingEngine`, `PokemonTypeProvider`) are created once in `MainScreen` with `remember` and passed down where the screen signature allows (lines 56-60); dispose the WebView engine via `DisposableEffect`.
+1. Navigation lives only in `MainScreen.kt` (`Screen` enum, `when` routes); back behavior uses `BackHandler` and `leaveTypes()` for ranking → Pokédex return.
+2. Shared long-lived engines (`PvEScrapingEngine`, `MaxBattleScrapingEngine`, `PokemonTypeProvider`) are created once in `MainScreen` with `remember` and passed down where the screen signature allows; dispose the WebView engine via `DisposableEffect`.
 3. UI copy goes through `Strings` (`data/models/Strings.kt`) for inline labels and `res/values*/strings.xml` for Android resources; support both `AppLanguage.ES` and `AppLanguage.EN`.
 4. Scanner entry points: IV (`ui/iv/IvScreen.kt`) and Showcase (`ui/showcase/ShowcaseScreen.kt`) start it through `ui/scanner/ScannerLauncher.kt`, which explains and requests the permissions and starts `ScreenScannerService`; `ScannerOverlay` renders `ScannerState`.
-5. After changing a screen, update its card under `map/objects/ui/` and run the build check.
+5. Every screen uses `ScreenHeader` and `Scaffold(contentWindowInsets = screenInsets)`; colours come from `MaterialTheme.poke` / `headerColors`, never hardcoded.
+6. After changing a screen, update its card under `map/objects/ui/` and run the build check.
 
 ## Outputs
 

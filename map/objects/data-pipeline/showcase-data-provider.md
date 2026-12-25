@@ -23,7 +23,7 @@ Showcase scoring needs species size limits offline; the JSON asset stores base a
 ## Connected to
 
 - **consumes:** `app/src/main/assets/showcase_data.json`; [name-translator.md](name-translator.md) for search/display names.
-- **used by:** `ShowcaseScreen.kt:56`, `ScreenScannerService` (`data/scanner/ScreenScannerService.kt`, `showcaseProvider`), [score-showcase.md](../../processes/score-showcase.md).
+- **used by:** `ShowcaseScreen.kt`, `ScreenScannerService` (`data/scanner/ScreenScannerService.kt`, `showcaseProvider`), [score-showcase.md](../../processes/score-showcase.md).
 - **looks-like-but-is-not:** the Max snapshot or GameMaster species stats; no CP/base stats.
 
 ## If you change this

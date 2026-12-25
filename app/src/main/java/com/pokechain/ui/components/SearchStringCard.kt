@@ -1,102 +1,82 @@
 package com.pokechain.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.Strings
+import com.pokechain.ui.theme.poke
 
+/** La cadena, en amarillo: [title], el texto (tocar lo despliega) y su longitud. */
 @Composable
-fun SearchStringCard(searchString: String, language: AppLanguage) {
-    val clipboard = LocalClipboardManager.current
-    var copied by remember(searchString) { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(true) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+fun SearchStringCard(title: String, searchString: String, language: AppLanguage) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        color = MaterialTheme.poke.accent,
+        contentColor = MaterialTheme.poke.onAccent,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = Strings.searchString(language),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    IconButton(
-                        onClick = { expanded = !expanded },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (expanded) Strings.collapse(language) else Strings.expand(language),
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-                TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(searchString))
-                    copied = true
-                }) {
-                    Text(
-                        if (copied) Strings.copied(language) else Strings.copy(language),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-            if (expanded) {
-                Box(modifier = Modifier.heightIn(max = 60.dp).verticalScroll(rememberScrollState())) {
-                    Text(
-                        text = searchString,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+        Column(
+            Modifier
+                .clickable(
+                    onClickLabel = if (expanded) Strings.collapse(language) else Strings.expand(language)
+                ) { expanded = !expanded }
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = searchString,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = Strings.characters(language, searchString.length),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
 
-/** Cabecera de una cadena generada: título, resumen y tarjeta para copiar (o aviso si no hay nada). */
+/** Cabecera de una cadena generada: con qué filtros, botón para cambiarlos y la cadena (o aviso si no hay nada). */
 @Composable
-fun GeneratedChain(title: String, count: Int, searchString: String, language: AppLanguage) {
-    Column(modifier = Modifier.padding(bottom = 8.dp)) {
-        Text(text = title, style = MaterialTheme.typography.titleSmall)
+fun GeneratedChain(
+    summary: String,
+    count: Int,
+    searchString: String,
+    language: AppLanguage,
+    onEdit: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(onClick = onEdit) { Text(Strings.filters(language)) }
+        }
         if (count == 0) {
             // Sin Pokémon la cadena quedaría mal formada: no ofrecerla
             Text(
                 text = Strings.chainNoMatches(language),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyLarge
             )
         } else {
-            Text(
-                text = Strings.pveResults(language, count, searchString.length),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-            SearchStringCard(searchString = searchString, language = language)
+            SearchStringCard(Strings.chainCount(language, count), searchString, language)
         }
     }
 }

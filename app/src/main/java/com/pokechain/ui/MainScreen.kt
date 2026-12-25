@@ -122,6 +122,7 @@ fun MainScreen() {
                 ChainScreen(
                     language = language,
                     engine = pveEngine,
+                    typeProvider = pveTypeProvider,
                     onBack = { currentScreen = Screen.HOME }
                 )
             }

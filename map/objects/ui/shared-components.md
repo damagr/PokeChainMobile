@@ -7,7 +7,7 @@ entity: app/src/main/java/com/pokechain/ui/components/
 ---
 # Shared components and theme
 
-Reusable Compose pieces and theme used across screens: filter chips/toggles/language selector, Pokémon row, search-string card with copy, error dialog, and Material theme.
+Reusable Compose pieces and theme used across screens: headers, Pokémon picker, type chips, ranked rows, figures, copy buttons, search-string card, error dialog, and Material theme.
 
 ## Why this shape
 
@@ -15,12 +15,14 @@ Screens share the same visual/behavior vocabulary (filters, copyable strings, ra
 
 ## Shape
 
-- `FilterBottomSheet.kt`: `ToggleRow` (`:15`), `LanguageSelector` (`:31`), `LeagueDropdown` (`:55`), `PvPFilterChips` (`:128`), `PvEFilterChips` (`:149`).
-- `RankRangeFields.kt`: `parseRankRange` (`:20`, pure), `RankRangeFields` (`:30`), `GenerationProgress` (`:93`); used by PvP/PvE chains.
-- `CopyIconButton.kt`: copy with visual confirmation; used by IV and Showcase.
-- `PokemonRow.kt`: `PokemonRow` (`:18`) clickable card/badge; used by ranking and search lists.
-- `SearchStringCard.kt`: `SearchStringCard` (`:20`) shows generated string + copy button; `GeneratedChain` (`:82`) adds title, count and the no-matches notice.
-- `ErrorDialog.kt`: `ErrorDialog` (`:18`, readable message + retry, technical details only via copy) and `LoadErrorCard` (`:57`); `Theme.kt`: `PokeChainTheme` (`:50`) with light/dark color schemes.
+- `ScreenHeader.kt`: `ScreenHeader` (coloured header, sets status-bar icon contrast), `HeaderTabs`, `PokemonHero` (compacts with the keyboard open or in landscape), `HeaderSearchField`, `ChangePokemonButton`, `ScanButton`, `screenInsets` (every `Scaffold` uses it so the body lines up with the header).
+- `PokemonPicker.kt`: search results, loading and error for Pokédex, IV and Showcase; `LoadingMessage`.
+- `TypeChips.kt`: `TypeBadge`, `TypePicker`, `HeaderToggle`. `Figures.kt`: `BigFigure`, `SmallFigure`, `IvBar`, `ErrorMessage`.
+- `CopyButton.kt`: `PrimaryButton`, `CopyButton` (confirms with "Copiado"), `CopyBar` (fixed at the bottom).
+- `PokemonRow.kt`: ranked row with comparison bar. `SearchStringCard.kt`: `SearchStringCard`, `GeneratedChain`.
+- `FilterBottomSheet.kt`: `ToggleChip`, `LanguageSelector`, `LeagueDropdown`, `PvPFilterChips`, `PvEFilterChips`. `RankRangeFields.kt`: `parseRankRange` (pure), `RankRangeFields`, `GenerationProgress`.
+- `ErrorDialog.kt`: `ErrorDialog` (readable message + retry, technical details only via copy) and `LoadErrorCard`.
+- `Theme.kt`: `PokeChainTheme`, `MaterialTheme.poke` (hero, accent and action colours) and `PokemonType.headerColors(dark)`; `HeaderColorsTest` keeps every type at 4.5:1 or better. Fonts: Barlow (`res/font`, licence in `assets/licenses`).
 
 ## Connected to
 

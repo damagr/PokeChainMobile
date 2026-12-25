@@ -18,12 +18,12 @@ One CP can match several levels, so results are a list. Power-up costs depend on
 
 ## Steps
 
-1. `IvScreen` loads species search (`ui/iv/IvScreen.kt:55-56,129`) and reads CP/IV inputs.
-2. Calculate: `IvCalculator.findLevel(baseStats.atk, ..., cp, atkIv, defIv, staIv)` (`ui/iv/IvScreen.kt:163`; `IvCalculator.kt:195`).
-3. Show `IvResultCard` (`IvScreen.kt:435`); user selects level; slider up to 51.0.
-4. Project: `IvCalculator.calculateAtLevel` (`IvScreen.kt:470`; `IvCalculator.kt:224`).
-5. Costs: `IvCalculator.getPowerUpCost(result.level, targetLevel, isShadow, dex)` (`IvScreen.kt:473`; `IvCalculator.kt:460`).
-6. Copyable name: `buildGoName` (`IvScreen.kt:741`) + `IvFormat.superscript`.
+1. `IvScreen` loads species search (`ui/iv/IvScreen.kt`) and reads CP/IV inputs.
+2. Calculate: `IvCalculator.findLevel(baseStats.atk, ..., cp, atkIv, defIv, staIv)` (`ui/iv/IvScreen.kt`; `IvCalculator.kt:195`).
+3. Show `IvResultCard` (`IvScreen.kt`); user selects level; slider up to 51.0.
+4. Project: `IvCalculator.calculateAtLevel` (`IvScreen.kt`; `IvCalculator.kt:224`).
+5. Costs: `IvCalculator.getPowerUpCost(result.level, targetLevel, isShadow, dex)` (`IvScreen.kt`; `IvCalculator.kt:460`).
+6. Copyable name: `buildGoName` (`IvScreen.kt`) + `IvFormat.superscript`.
 
 ## If you change this
 

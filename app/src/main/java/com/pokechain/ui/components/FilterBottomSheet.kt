@@ -12,22 +12,6 @@ import androidx.compose.ui.unit.dp
 import com.pokechain.data.models.*
 
 @Composable
-fun ToggleRow(
-    label: String,
-    checked: Boolean,
-    enabled: Boolean = true,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(text = label, modifier = Modifier.weight(1f))
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
 fun LanguageSelector(
     selected: AppLanguage,
     onSelect: (AppLanguage) -> Unit
@@ -40,8 +24,8 @@ fun LanguageSelector(
                 label = {
                     Text(
                         when (lang) {
-                            AppLanguage.EN -> "EN"
-                            AppLanguage.ES -> "ES"
+                            AppLanguage.EN -> "English"
+                            AppLanguage.ES -> "Español"
                         }
                     )
                 }
@@ -186,7 +170,7 @@ fun PvEFilterChips(
 }
 
 @Composable
-private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
+fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,

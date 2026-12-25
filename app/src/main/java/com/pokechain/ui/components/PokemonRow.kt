@@ -1,97 +1,88 @@
 package com.pokechain.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import com.pokechain.ui.theme.poke
 
+/** Fila de ranking: puesto, sprite, nombre, puntuación y barra proporcional ([fraction], 0..1). */
 @Composable
 fun PokemonRow(
     rank: Int,
     name: String,
     score: String,
-    subtitle: String? = null,
+    fraction: Float,
+    subtitle: String,
+    spriteUrl: String,
     tags: List<String> = emptyList(),
-    spriteUrl: String? = null,
+    barColor: Color = MaterialTheme.poke.bar,
     onClick: (() -> Unit)? = null
 ) {
-    val cardModifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
-    // Card clicable solo si hay onClick; si no, Card normal (sin colores disabled/fade)
-    val cardContent: @Composable () -> Unit = {
+    Column(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         Row(
-            modifier = Modifier.padding(12.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (spriteUrl != null) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(spriteUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = name,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(Modifier.width(10.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = rank.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.widthIn(min = 36.dp).padding(end = 6.dp)
+            )
+            AsyncImage(model = spriteUrl, contentDescription = null, modifier = Modifier.size(52.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = score,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
                 Text(
-                    text = "#$rank  $name",
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                subtitle?.let {
+                if (tags.isNotEmpty()) {
                     Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = tags.joinToString("  "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
-                if (tags.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        tags.forEach { tag ->
-                            // Badge no interactivo: no absorbe el tap de la Card clicable
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.secondaryContainer
-                            ) {
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-                    }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(barColor, CircleShape))
                 }
             }
-            Text(
-                text = score,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 8.dp),
-                maxLines = 2,
-                textAlign = TextAlign.Center
-            )
         }
-    }
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = cardModifier) { cardContent() }
-    } else {
-        Card(modifier = cardModifier) { cardContent() }
+        HorizontalDivider()
     }
 }

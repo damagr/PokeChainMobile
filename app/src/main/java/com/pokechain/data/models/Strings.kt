@@ -5,7 +5,6 @@ object Strings {
     fun topCount(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Results"; AppLanguage.ES -> "Mostrar" }
     fun fromRank(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "From"; AppLanguage.ES -> "Desde" }
     fun toRank(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "To"; AppLanguage.ES -> "Hasta" }
-    fun generate(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Generate"; AppLanguage.ES -> "Generar" }
     fun topPvP(lang: AppLanguage, count: Int, league: String) = when (lang) {
         AppLanguage.EN -> "Top $count $league League — PvP"
         AppLanguage.ES -> "Top $count Liga $league — PvP"
@@ -51,19 +50,15 @@ object Strings {
         AppLanguage.ES -> "Un chip flotante lee la pantalla de Pokémon GO y muestra el resultado listo para copiar.\n\nNecesita permiso para mostrarse sobre otras apps. Actívalo para PokeChain en la pantalla siguiente, vuelve y toca otra vez el icono de escanear."
     }
     fun xlCandy(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "XL Candy"; AppLanguage.ES -> "Caramelos XL" }
-    fun shadowLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Shadow"; AppLanguage.ES -> "Oscuro" }
     fun eliteMove(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Elite Move"; AppLanguage.ES -> "Mov. Élite" }
     fun cleanTab(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Clean"; AppLanguage.ES -> "Limpiar" }
     fun chainSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Chain"; AppLanguage.ES -> "Cadena" }
     fun typesSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Pokédex"; AppLanguage.ES -> "Pokédex" }
     fun typeRankingSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Type Top"; AppLanguage.ES -> "Top por Tipo" }
     fun typeRankingGlobal(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Global"; AppLanguage.ES -> "Global" }
-    fun typeRankingPickType(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Pick a type…"; AppLanguage.ES -> "Elige un tipo…" }
     fun typeRankingTier(lang: AppLanguage, tier: String) = when (lang) { AppLanguage.EN -> "Tier $tier"; AppLanguage.ES -> "Grada $tier" }
-    fun typeSearch(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Search Pokémon…"; AppLanguage.ES -> "Buscar Pokémon…" }
     fun resistantTo(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Resistant to"; AppLanguage.ES -> "Resistente a" }
     fun weakTo(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Weak to"; AppLanguage.ES -> "Débil contra" }
-    fun noPokemonSelected(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Search for a Pokémon to see its type info"; AppLanguage.ES -> "Busca un Pokémon para ver sus tipos" }
     fun back(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Back"; AppLanguage.ES -> "Atrás" }
     fun unreleased(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Unreleased"; AppLanguage.ES -> "Inédito" }
     fun legendary(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Legendary"; AppLanguage.ES -> "Legendario" }
@@ -73,7 +68,6 @@ object Strings {
     fun tagElite(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Elite"; AppLanguage.ES -> "Élite" }
     fun tagXL(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "XL"; AppLanguage.ES -> "XL" }
     fun tagMega(lang: AppLanguage) = "Mega"
-    fun tagGmax(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "G-Max"; AppLanguage.ES -> "G-Max" }
     fun tagPrimal(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Primal"; AppLanguage.ES -> "Primigenio" }
     fun maxCount(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max 300"; AppLanguage.ES -> "Máx. 300" }
     fun enterPositiveCount(lang: AppLanguage) = when (lang) {
@@ -160,16 +154,13 @@ object Strings {
     )
 
     // ── IV Calculator ──────────────────────────────────────────────
-    fun ivCalcSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "IV Calc"; AppLanguage.ES -> "Calc. IV" }
     fun ivCalculator(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "IV Calculator"; AppLanguage.ES -> "Calculadora IV" }
-    fun ivSelectPokemon(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Select Pokémon…"; AppLanguage.ES -> "Buscar Pokémon…" }
     fun ivCpLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "CP (Combat Points)"; AppLanguage.ES -> "PC (Puntos de Combate)" }
     fun ivAtkLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "ATK IV"; AppLanguage.ES -> "IV Ataque" }
     fun ivDefLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "DEF IV"; AppLanguage.ES -> "IV Defensa" }
     fun ivHpLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "HP IV"; AppLanguage.ES -> "IV Salud" }
     fun ivCalculate(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Calculate"; AppLanguage.ES -> "Calcular" }
     // ── Escáner IV (lectura de pantalla) ──────────────────────────
-    fun ivScanStart(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Scan IVs"; AppLanguage.ES -> "Escanear IVs" }
     fun ivScanStartShowcase(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Scan"; AppLanguage.ES -> "Escanear" }
     // Hints cortos: van en el chip flotante de ancho fijo (una línea)
     fun ivScanHint(lang: AppLanguage) = when (lang) {
@@ -193,10 +184,7 @@ object Strings {
         AppLanguage.EN -> "Go back to the card"
         AppLanguage.ES -> "Vuelve a la ficha"
     }
-    fun ivScanReset(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "↺"; AppLanguage.ES -> "↺" }
     fun ivPerfection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "IV Perfection"; AppLanguage.ES -> "Perfección IV" }
-    fun ivLevel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Level"; AppLanguage.ES -> "Nivel" }
-    fun ivEstimatedHp(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Estimated HP"; AppLanguage.ES -> "PS Estimados" }
     fun ivNoResults(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "No level found with these values. Check CP and IVs."
         AppLanguage.ES -> "No se encontró nivel con esos valores. Revisa PC e IVs."
@@ -210,15 +198,12 @@ object Strings {
         AppLanguage.ES -> "Selecciona un Pokémon primero"
     }
     fun ivCheckStats(lang: AppLanguage) = when (lang) {
-        AppLanguage.EN -> "Check IV perfection & level"
-        AppLanguage.ES -> "Calcula perfección IV y nivel"
+        AppLanguage.EN -> "Level, projection and cost"
+        AppLanguage.ES -> "Nivel, proyección y coste"
     }
     // ── CP Projection ─────────────────────────────────────────────
-    fun ivProjection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "CP Projection"; AppLanguage.ES -> "Proyección de PC" }
-    fun ivTargetLevel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Target Level"; AppLanguage.ES -> "Nivel objetivo" }
     fun ivProjectedCp(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "CP"; AppLanguage.ES -> "PC" }
     fun ivProjectedHp(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "HP"; AppLanguage.ES -> "PS" }
-    fun ivCost(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Cost"; AppLanguage.ES -> "Coste" }
     fun ivShadowCostTitle(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "Shadow costs"
         AppLanguage.ES -> "Costes Oscuro"
@@ -229,20 +214,13 @@ object Strings {
 
     // ── Showcase Calculator ─────────────────────────────────────────
     fun showcaseSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Showcase"; AppLanguage.ES -> "Exhibición" }
-    fun showcaseCalculator(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Showcase Calc"; AppLanguage.ES -> "Calc. Exhibición" }
     fun showcaseSubtitle(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "Score PokéStop Showcases"
-        AppLanguage.ES -> "Calcula puntos de exhibición"
+        AppLanguage.ES -> "Puntos por altura, peso e IVs"
     }
-    fun showcaseSelectPokemon(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Select Pokémon…"; AppLanguage.ES -> "Buscar Pokémon…" }
     fun showcaseHeight(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Height (m)"; AppLanguage.ES -> "Altura (m)" }
     fun showcaseWeight(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Weight (kg)"; AppLanguage.ES -> "Peso (kg)" }
     fun showcaseIvsOptional(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "IVs (optional)"; AppLanguage.ES -> "IVs (opcional)" }
-    fun showcaseCalculate(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Calculate"; AppLanguage.ES -> "Calcular" }
-    fun showcaseEnterValid(lang: AppLanguage) = when (lang) {
-        AppLanguage.EN -> "Enter valid height, weight, and select a Pokémon first"
-        AppLanguage.ES -> "Introduce altura, peso válidos y selecciona un Pokémon"
-    }
     fun showcaseMax(lang: AppLanguage) = "/ 1178"
     fun showcaseBreakdown(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Breakdown"; AppLanguage.ES -> "Desglose" }
     fun showcaseIvLabel(lang: AppLanguage) = "IVs"
@@ -260,7 +238,6 @@ object Strings {
         AppLanguage.EN -> "Pick a Pokémon and enter its height & weight to score it."
         AppLanguage.ES -> "Elige un Pokémon e introduce altura y peso para puntuarlo."
     }
-    fun showcaseForm(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Form"; AppLanguage.ES -> "Forma" }
     fun showcaseBase(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Base"; AppLanguage.ES -> "Base" }
     fun showcaseMaxSize(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max"; AppLanguage.ES -> "Máx." }
     fun showcaseXxlFrom(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "XXL from"; AppLanguage.ES -> "XXL desde" }
@@ -297,19 +274,11 @@ object Strings {
     }
 
     // ── Pokédex PvP / PvE ───────────────────────────────────────
-    fun pvpLeagues(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Leagues & Cups"; AppLanguage.ES -> "Ligas y Copas" }
-    fun pvpTopN(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Top 100"; AppLanguage.ES -> "Top 100" }
-    fun pvpOut(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "—"; AppLanguage.ES -> "—" }
     fun pvpLoading(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Loading leagues…"; AppLanguage.ES -> "Cargando ligas…" }
-    fun pveRanking(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "PvE Ranking"; AppLanguage.ES -> "Ranking PvE" }
     fun pveNormal(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Normal"; AppLanguage.ES -> "Normal" }
     fun pveShadow(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Shadow"; AppLanguage.ES -> "Oscuro" }
     fun pveOutOfClass(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Out of ranking"; AppLanguage.ES -> "Fuera de la clasificación" }
     fun pveLoading(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Loading PvE…"; AppLanguage.ES -> "Cargando PvE…" }
-    fun pveResults(lang: AppLanguage, count: Int, chars: Int) = when (lang) {
-        AppLanguage.EN -> "Results: $count Pokémon, string of $chars characters"
-        AppLanguage.ES -> "Resultados: $count Pokémon, cadena de $chars caracteres"
-    }
     fun chainNoMatches(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "No Pokémon match these filters. Try more results or fewer filters."
         AppLanguage.ES -> "Ningún Pokémon cumple estos filtros. Prueba con más resultados o menos filtros."
@@ -317,7 +286,6 @@ object Strings {
     fun retry(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Retry"; AppLanguage.ES -> "Reintentar" }
 
     // ── Pokédex type ranking ───────────────────────────────────
-    fun pveTypeRanking(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Type Ranking (Top 25)"; AppLanguage.ES -> "Ranking por Tipo (Top 25)" }
     fun pveTypeOutOfRanking(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "Not in type top 25"
         AppLanguage.ES -> "Fuera del top 25 del tipo"
@@ -329,7 +297,6 @@ object Strings {
     fun maxRankingSection(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Max Top"; AppLanguage.ES -> "Top por Max" }
     fun maxRankingSubtitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Dynamax & Gigantamax"; AppLanguage.ES -> "Dinamax y Gigamax" }
     fun maxRankingPickType(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Pick a type…"; AppLanguage.ES -> "Elige un tipo…" }
-    fun maxRankingTitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Best Max Battle Attackers by Type"; AppLanguage.ES -> "Mejores Atacantes de Combates Max por Tipo" }
     fun maxRankingLoading(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Loading Max Battles…"; AppLanguage.ES -> "Cargando Combates Max…" }
     fun maxRankingNoData(lang: AppLanguage) = when (lang) {
         AppLanguage.EN -> "Couldn't load data. Please try again."
@@ -353,4 +320,40 @@ object Strings {
         0.9f to { when (this) { AppLanguage.EN -> "Generating search string..."; AppLanguage.ES -> "Generando cadena de búsqueda..." } },
         1.0f to { when (this) { AppLanguage.EN -> "Complete"; AppLanguage.ES -> "Completado" } },
     )
+
+    // ── Rediseño 2.0 ──────────────────────────────────────────────
+    fun settings(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Settings"; AppLanguage.ES -> "Ajustes" }
+    fun languageLabel(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Language"; AppLanguage.ES -> "Idioma" }
+    fun versionLabel(lang: AppLanguage, version: String) = when (lang) { AppLanguage.EN -> "Version $version"; AppLanguage.ES -> "Versión $version" }
+    fun searchAPokemon(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Search a Pokémon"; AppLanguage.ES -> "Buscar un Pokémon" }
+    fun searchAnother(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Search another Pokémon"; AppLanguage.ES -> "Buscar otro Pokémon" }
+    fun loadingPokemon(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Downloading Pokémon data…"; AppLanguage.ES -> "Descargando datos de Pokémon…" }
+    fun noPokemonFound(lang: AppLanguage, query: String) = when (lang) { AppLanguage.EN -> "No Pokémon matches “$query”"; AppLanguage.ES -> "Ningún Pokémon coincide con «$query»" }
+    fun homeChain(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Generate search string"; AppLanguage.ES -> "Generar cadena" }
+    fun homeChainSubtitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "PvP, PvE or cleanup, ready to paste in the game"; AppLanguage.ES -> "PvP, PvE o limpieza, lista para pegar en el juego" }
+    fun rankings(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Rankings"; AppLanguage.ES -> "Rankings" }
+    fun calculators(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Calculators"; AppLanguage.ES -> "Calculadoras" }
+    fun typeRankingSubtitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Best attackers"; AppLanguage.ES -> "Mejores atacantes" }
+    fun chainCount(lang: AppLanguage, count: Int) = when (lang) { AppLanguage.EN -> "$count Pokémon in your search string"; AppLanguage.ES -> "$count Pokémon en tu cadena" }
+    fun characters(lang: AppLanguage, count: Int) = when (lang) { AppLanguage.EN -> "$count characters"; AppLanguage.ES -> "$count caracteres" }
+    fun copyChain(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Copy search string"; AppLanguage.ES -> "Copiar cadena" }
+    fun copyValue(lang: AppLanguage, value: String) = when (lang) { AppLanguage.EN -> "Copy “$value”"; AppLanguage.ES -> "Copiar «$value»" }
+    fun cleanTitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Hide what you want to keep"; AppLanguage.ES -> "Oculta lo que quieres conservar" }
+    fun cleanSubtitle(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Whatever you pick won’t show up in the search, so you can clean up the rest."; AppLanguage.ES -> "Lo que marques no saldrá en la búsqueda, y podrás limpiar el resto." }
+    fun selectAll(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Select all"; AppLanguage.ES -> "Marcar todo" }
+    fun selectNone(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Clear all"; AppLanguage.ES -> "Desmarcar todo" }
+    fun typesTab(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Types"; AppLanguage.ES -> "Tipos" }
+    fun leagueOrCup(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "League or cup"; AppLanguage.ES -> "Liga o copa" }
+    fun pvpOutOfTop(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Outside the top 100 in every league and cup"; AppLanguage.ES -> "Fuera del top 100 en todas las ligas y copas" }
+    fun pveGlobal(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Global (Top 300)"; AppLanguage.ES -> "Global (Top 300)" }
+    fun none(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "None"; AppLanguage.ES -> "Ninguno" }
+    fun percent(lang: AppLanguage, value: Int) = when (lang) { AppLanguage.EN -> "$value%"; AppLanguage.ES -> "$value %" }
+    fun withCp(lang: AppLanguage, name: String, cp: String) = when (lang) { AppLanguage.EN -> "$name, CP $cp"; AppLanguage.ES -> "$name, PC $cp" }
+    fun levelAndHp(lang: AppLanguage, level: String, hp: Int) = when (lang) { AppLanguage.EN -> "Level $level, $hp HP"; AppLanguage.ES -> "Nivel $level, $hp PS" }
+    fun severalLevels(lang: AppLanguage, levels: String) = when (lang) { AppLanguage.EN -> "Possible levels: $levels"; AppLanguage.ES -> "Niveles posibles: $levels" }
+    fun editData(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Edit data"; AppLanguage.ES -> "Editar datos" }
+    fun raiseToLevel(lang: AppLanguage, level: String) = when (lang) { AppLanguage.EN -> "Power up to level $level"; AppLanguage.ES -> "Subir al nivel $level" }
+    fun attack(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Attack"; AppLanguage.ES -> "Ataque" }
+    fun defense(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "Defense"; AppLanguage.ES -> "Defensa" }
+    fun stamina(lang: AppLanguage) = when (lang) { AppLanguage.EN -> "HP"; AppLanguage.ES -> "Salud" }
 }

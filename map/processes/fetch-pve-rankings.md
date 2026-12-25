@@ -22,8 +22,8 @@ dialgadex exposes no plain JSON endpoint; its rankings are computed in browser J
 2. `computeByType(type, count, suboptimal)` (`:116`) checks `typeCache`, invokes the JS expression via bridge (`:154-163`), slices to `count`.
 3. Empty/failed responses are not cached; parsed entries get `originalRank` (`:171-190`).
 4. `compute(count)` (`:196`) does the same for the all-types chain; `parseResults` (`:272`) decodes JSON to `PvERankingEntry`.
-5. Screens: `PvEScreen` creates its own engine (`ui/pve/PvEScreen.kt:29`, compute at `:112`); `MainScreen` creates the shared instance (`ui/MainScreen.kt:51`) for `TypesScreen`/`TypeRankingScreen`.
-6. `destroy()` releases the WebView when the activity leaves composition (`ui/MainScreen.kt:57-59`).
+5. Screens: `PvEScreen` creates its own engine (`ui/pve/PvEScreen.kt`, compute at `:112`); `MainScreen` creates the shared instance (`ui/MainScreen.kt`) for `TypesScreen`/`TypeRankingScreen`.
+6. `destroy()` releases the WebView when the activity leaves composition (`ui/MainScreen.kt`).
 
 ## If you change this
 

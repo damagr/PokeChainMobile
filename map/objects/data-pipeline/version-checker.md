@@ -21,7 +21,7 @@ The app is distributed via GitHub Releases, not the Play Store, so it self-check
 
 ## Connected to
 
-- **used by:** [check-update.md](../../processes/check-update.md), `ui/MainScreen.kt:82-92` (on start).
+- **used by:** [check-update.md](../../processes/check-update.md), `ui/MainScreen.kt` (on start).
 - **depends on:** GitHub release tags/APKs produced by [release-apk.md](../../processes/release-apk.md).
 - **looks-like-but-is-not:** CI workflow logic; this only reads releases.
 
@@ -34,7 +34,7 @@ The app is distributed via GitHub Releases, not the Play Store, so it self-check
 
 | Surface | Role |
 |---|---|
-| `MainScreen` (`ui/MainScreen.kt:82`) | calls on startup, shows dialog |
+| `MainScreen` (`ui/MainScreen.kt`) | calls on startup, shows dialog |
 | `VersionCheckerTest` | version comparison/selection |
 
 ## See

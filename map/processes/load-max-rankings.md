@@ -18,11 +18,11 @@ Dittobase may be unreachable (DNS/VPN/carrier). The loader policy is local-first
 
 ## Steps
 
-1. Screen loads snapshot once: `MaxBattleSnapshot.load(context)` (`ui/types/MaxRankingScreen.kt:55`).
+1. Screen loads snapshot once: `MaxBattleSnapshot.load(context)` (`ui/types/MaxRankingScreen.kt`).
 2. Build loader with source lambda `engine.computeMaxByType` (`:56-58`, `:87`).
 3. On type change read `loader.localEntries(slug, 10)` (`:64-80`); if non-empty show immediately, else spinner.
 4. Background `loader.refresh(slug, 10)` → engine HTTP+Jsoup parse (`MaxBattleScrapingEngine.kt:136-205`) or timeout/empty failure (`MaxBattleLoader.kt:52-83`).
-5. On `Live` update `results`; on `Failed` with empty results set error by `isNetwork` (`MaxRankingScreen.kt:86-100`).
+5. On `Live` update `results`; on `Failed` with empty results set error by `isNetwork` (`MaxRankingScreen.kt`).
 6. Tap row → Pokédex detail entry via `onPokemonClick` wired in `MainScreen`.
 
 ## If you change this

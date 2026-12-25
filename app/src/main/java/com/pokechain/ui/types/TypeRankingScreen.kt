@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,8 +20,15 @@ import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.PvERankingEntry
 import com.pokechain.data.models.PokemonType
 import com.pokechain.data.models.Strings
+import com.pokechain.ui.components.screenInsets
+import com.pokechain.ui.components.HeaderToggle
 import com.pokechain.ui.components.LoadErrorCard
+import com.pokechain.ui.components.LoadingMessage
 import com.pokechain.ui.components.PokemonRow
+import com.pokechain.ui.components.ScreenHeader
+import com.pokechain.ui.components.TypePicker
+import com.pokechain.ui.theme.headerColors
+import com.pokechain.ui.theme.poke
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -40,7 +44,6 @@ fun TypeRankingScreen(
     val context = LocalContext.current
     val translator = remember { NameTranslator(context) }
 
-    var showDropdown by rememberSaveable { mutableStateOf(false) }
     var selectedType by rememberSaveable { mutableStateOf<PokemonType?>(null) }
     var isGlobal by rememberSaveable { mutableStateOf(true) }
     var showMega by rememberSaveable { mutableStateOf(true) }
@@ -82,112 +85,50 @@ fun TypeRankingScreen(
         filtered.mapIndexed { index, entry -> entry.copy(originalRank = index + 1) }
     }
 
+    val best = results.maxOfOrNull { it.rat } ?: 1.0
+    val poke = MaterialTheme.poke
+    val (container, content) = selectedType?.headerColors(poke.dark) ?: (poke.hero to poke.onHero)
+
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language))
-                    }
-                },
-                title = { 
-                    Text(
-                        text = Strings.typeRankingSection(language),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                },
+            ScreenHeader(
+                title = Strings.typeRankingSection(language),
+                language = language,
+                onBack = onBack,
+                container = container,
+                content = content,
                 actions = {
-                    Row(
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .align(Alignment.CenterVertically),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = Strings.tagMega(language),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Switch(
-                            checked = showMega,
-                            onCheckedChange = { showMega = !showMega }
-                        )
-                    }
+                    HeaderToggle(Strings.tagMega(language), showMega, container) { showMega = it }
                 }
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-        ) {
-            ExposedDropdownMenuBox(
-                expanded = showDropdown,
-                onExpandedChange = { showDropdown = it }
-            ) {
-                OutlinedTextField(
-                    value = if (isGlobal) Strings.typeRankingGlobal(language) else selectedType?.displayName(language) ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
-                    placeholder = { Text(Strings.typeRankingPickType(language)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showDropdown) }
-                )
-                ExposedDropdownMenu(
-                    expanded = showDropdown,
-                    onDismissRequest = { showDropdown = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(Strings.typeRankingGlobal(language)) },
-                        onClick = {
-                            isGlobal = true
-                            selectedType = null
-                            showDropdown = false
-                        }
-                    )
-                    PokemonType.entries.forEach { type ->
-                        DropdownMenuItem(
-                            text = { Text(type.displayName(language)) },
-                            leadingIcon = { TypeBadge(type = type, language = language) },
-                            onClick = {
-                                isGlobal = false
-                                selectedType = type
-                                showDropdown = false
-                            }
-                        )
-                    }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            TypePicker(
+                selected = selectedType,
+                language = language,
+                withGlobal = true,
+                onSelect = {
+                    selectedType = it
+                    isGlobal = it == null
                 }
-            }
-
-            Spacer(Modifier.height(16.dp))
+            )
 
             when {
-                isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = Strings.pveLoading(language),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                isLoading -> LoadingMessage(Strings.pveLoading(language))
+
+                failed -> Box(Modifier.padding(20.dp)) {
+                    LoadErrorCard(Strings.loadFailed(language), language, onRetry = { refreshKey++ })
                 }
 
-                failed -> LoadErrorCard(Strings.loadFailed(language), language, onRetry = { refreshKey++ })
-
-                isGlobal || selectedType != null -> {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                        items(results, key = { it.id to it.form to it.shadow }) { entry ->
+                else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 20.dp)
+                    ) {
+                        items(results, key = { "${it.id}-${it.form}-${it.shadow}" }) { entry ->
                             val moveset = buildString {
                                 append(entry.fm?.let { translator.getMoveName(it, language) } ?: "-")
                                 if (entry.fmIsElite) append("*")
@@ -198,35 +139,15 @@ fun TypeRankingScreen(
                             PokemonRow(
                                 rank = entry.originalRank,
                                 name = cleanName(entry, language),
-                                score = "eDPS\n${"%.2f".format(entry.rat)}",
+                                score = "%.2f eDPS".format(entry.rat),
+                                fraction = (entry.rat / best).toFloat(),
                                 subtitle = entry.tier?.let { "${Strings.typeRankingTier(language, it)} — $moveset" } ?: moveset,
-                                tags = listOfNotNull(
-                                    if (entry.shadow) Strings.tagShadow(language) else null,
-                                    when {
-                                        // dialgadex da form='Mega' también para Primal → distinguir por nombre
-                                        entry.name.startsWith("Primal", ignoreCase = true) -> Strings.tagPrimal(language)
-                                        entry.form.lowercase().startsWith("mega") -> Strings.tagMega(language)
-                                        else -> null
-                                    }
-                                ),
+                                tags = listOfNotNull(if (entry.shadow) Strings.tagShadow(language) else null),
+                                barColor = selectedType?.color ?: poke.bar,
                                 spriteUrl = typeProvider.resolveSpriteUrl(entry.id, entry.name, entry.form, entry.shadow),
                                 onClick = { onPokemonClick(entry) }
                             )
                         }
-                    }
-                }
-
-                else -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = Strings.typeRankingPickType(language),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             }

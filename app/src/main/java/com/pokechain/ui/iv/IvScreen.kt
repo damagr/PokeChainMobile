@@ -2,13 +2,10 @@ package com.pokechain.ui.iv
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ScreenshotMonitor
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,15 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechain.data.dialgadex.NameTranslator
 import com.pokechain.data.dialgadex.PokemonTypeEntry
@@ -34,15 +27,14 @@ import com.pokechain.data.iv.IvFormat
 import com.pokechain.data.iv.IvResult
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.BaseStats
-import com.pokechain.data.models.PokemonType
 import com.pokechain.data.models.Strings
 import com.pokechain.data.scanner.ScannerMode
-import com.pokechain.ui.components.CopyIconButton
-import com.pokechain.ui.components.LoadErrorCard
+import com.pokechain.ui.components.*
 import com.pokechain.ui.scanner.rememberScannerLauncher
+import com.pokechain.ui.theme.headerColors
+import com.pokechain.ui.theme.poke
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IvScreen(
     language: AppLanguage,
@@ -58,8 +50,7 @@ fun IvScreen(
     val staFocus = remember { FocusRequester() }
 
     // ── Pokémon search state ──────────────────────────────────────
-    var searchText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
-    var showDropdown by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedEntry by rememberSaveable { mutableStateOf<PokemonTypeEntry?>(null) }
     var isLoadingTypes by remember { mutableStateOf(true) }
     var typeLoadFailed by remember { mutableStateOf(false) }
@@ -86,9 +77,16 @@ fun IvScreen(
         isLoadingTypes = false
     }
 
-    val suggestions = remember(searchText.text, typeProvider.isLoaded) {
-        if (!typeProvider.isLoaded) emptyList()
-        else typeProvider.searchAll(searchText.text, translator, language).take(30)
+    fun selectEntry(entry: PokemonTypeEntry?) {
+        query = ""
+        selectedEntry = entry
+        cpText = ""
+        atkIvText = ""
+        defIvText = ""
+        staIvText = ""
+        results = emptyList()
+        hasCalculated = false
+        errorMessage = null
     }
 
     fun performCalculation() {
@@ -134,321 +132,226 @@ fun IvScreen(
         hasCalculated = true
     }
 
+    val entry = selectedEntry
+    val poke = MaterialTheme.poke
+    val (container, content) = entry?.types?.firstOrNull()?.headerColors(poke.dark) ?: (poke.hero to poke.onHero)
+    val showResult = hasCalculated && results.isNotEmpty()
+
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = Strings.back(language)
-                        )
-                    }
-                },
-                title = { Text(Strings.ivCalculator(language)) },
+            ScreenHeader(
+                title = Strings.ivCalculator(language),
+                language = language,
+                onBack = onBack,
+                container = container,
+                content = content,
                 actions = {
                     // Escáner en vivo: lee PC e IVs de la pantalla de Pokémon GO
-                    IconButton(
-                        onClick = startScanner,
-                        enabled = !isLoadingTypes
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ScreenshotMonitor,
-                            contentDescription = Strings.ivScanStart(language)
+                    ScanButton(language, enabled = !isLoadingTypes, onClick = startScanner)
+                    if (entry != null) ChangePokemonButton(language) { selectEntry(null) }
+                }
+            ) {
+                if (entry == null) {
+                    HeaderSearchField(query, { query = it }, language)
+                } else {
+                    val name = entry.displayName(language, translator)
+                    val spriteUrl = typeProvider.spriteUrlFor(entry.speciesId, entry.dex)
+                    if (showResult) {
+                        PokemonHero(
+                            overline = Strings.withCp(language, name, cpText),
+                            title = Strings.percent(language, results.first().perfection.roundToInt()),
+                            caption = results.singleOrNull()
+                                ?.let { Strings.levelAndHp(language, formatLevel(it.level), it.hp) }
+                                ?: Strings.severalLevels(language, results.joinToString { formatLevel(it.level) }),
+                            spriteUrl = spriteUrl,
+                            big = true
+                        )
+                    } else {
+                        PokemonHero(
+                            overline = "#${entry.dex}",
+                            title = name,
+                            caption = entry.types.joinToString(" / ") { it.displayName(language) },
+                            spriteUrl = spriteUrl
                         )
                     }
                 }
-            )
+            }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        val body = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+        if (entry == null) {
+            Box(body) {
+                PokemonPicker(
+                    query = query,
+                    loading = isLoadingTypes,
+                    failed = typeLoadFailed,
+                    onRetry = { loadAttempt++ },
+                    typeProvider = typeProvider,
+                    translator = translator,
+                    language = language,
+                    onPick = {
+                        keyboard?.hide()
+                        selectEntry(it)
+                    }
+                )
+            }
+        } else Column(
+            modifier = body.verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── Pokémon selector ──────────────────────────────────
-            ExposedDropdownMenuBox(
-                expanded = showDropdown && suggestions.isNotEmpty() && selectedEntry == null,
-                onExpandedChange = { showDropdown = it }
-            ) {
+            if (showResult) {
+                val atk = atkIvText.toIntOrNull() ?: 0
+                val def = defIvText.toIntOrNull() ?: 0
+                val sta = staIvText.toIntOrNull() ?: 0
+                val typeColor = entry.types.firstOrNull()?.color ?: poke.bar
+                Column {
+                    IvBar(Strings.attack(language), atk, typeColor)
+                    IvBar(Strings.defense(language), def, typeColor)
+                    IvBar(Strings.stamina(language), sta, typeColor)
+                }
+                results.forEach { result ->
+                    ProjectionCard(
+                        result = result,
+                        showLevel = results.size > 1,
+                        baseStats = entry.baseStats,
+                        atkIv = atk,
+                        defIv = def,
+                        staIv = sta,
+                        language = language,
+                        dex = entry.dex
+                    )
+                }
+                val goName = buildGoName(entry.displayName(language, translator), results.first().perfection.roundToInt())
+                CopyButton(Strings.copyValue(language, goName), goName, language)
+                TextButton(
+                    onClick = { hasCalculated = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(Strings.editData(language)) }
+            } else {
+                // ── CP input ──────────────────────────────────────────
                 OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { newValue ->
-                        val textChanged = newValue.text != searchText.text
-                        searchText = newValue
-                        // Mover el cursor también llama aquí: no debe borrar la selección
-                        if (!textChanged) return@OutlinedTextField
-                        showDropdown = true
-                        selectedEntry = null
-                        cpText = ""
-                        atkIvText = ""
-                        defIvText = ""
-                        staIvText = ""
-                        results = emptyList()
+                    value = cpText,
+                    onValueChange = {
+                        cpText = it.filter { c -> c in '0'..'9' }.take(5)
                         hasCalculated = false
-                        errorMessage = null
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryEditable),
-                    placeholder = { Text(Strings.ivSelectPokemon(language)) },
+                        .focusRequester(cpFocus),
+                    label = { Text(Strings.ivCpLabel(language)) },
                     singleLine = true,
-                    trailingIcon = {
-                        if (searchText.text.isNotEmpty()) {
-                            IconButton(onClick = {
-                                searchText = TextFieldValue("")
-                                selectedEntry = null
-                                cpText = ""
-                                atkIvText = ""
-                                defIvText = ""
-                                staIvText = ""
-                                results = emptyList()
-                                hasCalculated = false
-                                errorMessage = null
-                            }) {
-                                Icon(Icons.Default.Clear, contentDescription = Strings.clear(language))
-                            }
-                        }
-                    }
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { atkFocus.requestFocus() })
                 )
 
-                ExposedDropdownMenu(
-                    expanded = showDropdown && suggestions.isNotEmpty() && selectedEntry == null,
-                    onDismissRequest = { showDropdown = false }
+                // ── IV inputs ─────────────────────────────────────────
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    suggestions.forEach { entry ->
-                        DropdownMenuItem(
-                            text = {
-                                val displayName = entry.displayName(language, translator)
-                                Text(
-                                    text = "$displayName  #${entry.dex}",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            onClick = {
-                                val name = entry.displayName(language, translator)
-                                searchText = TextFieldValue(name, selection = TextRange(name.length))
-                                selectedEntry = entry
-                                showDropdown = false
-                                cpText = ""
-                                atkIvText = ""
-                                defIvText = ""
-                                staIvText = ""
-                                results = emptyList()
+                    OutlinedTextField(
+                        value = atkIvText,
+                        onValueChange = { newValue ->
+                            if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
+                                atkIvText = newValue
                                 hasCalculated = false
-                                errorMessage = null
                             }
-                        )
-                    }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(atkFocus),
+                        label = { Text(Strings.ivAtkLabel(language)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { defFocus.requestFocus() })
+                    )
+                    OutlinedTextField(
+                        value = defIvText,
+                        onValueChange = { newValue ->
+                            if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
+                                defIvText = newValue
+                                hasCalculated = false
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(defFocus),
+                        label = { Text(Strings.ivDefLabel(language)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { staFocus.requestFocus() })
+                    )
+                    OutlinedTextField(
+                        value = staIvText,
+                        onValueChange = { newValue ->
+                            if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
+                                staIvText = newValue
+                                hasCalculated = false
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(staFocus),
+                        label = { Text(Strings.ivHpLabel(language)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
+                            performCalculation()
+                            keyboard?.hide()
+                        })
+                    )
                 }
-            }
 
-            if (isLoadingTypes) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            if (typeLoadFailed) {
-                LoadErrorCard(Strings.loadFailed(language), language, onRetry = { loadAttempt++ })
-            }
-
-            // ── CP input ──────────────────────────────────────────
-            OutlinedTextField(
-                value = cpText,
-                onValueChange = {
-                    cpText = it.filter { c -> c in '0'..'9' }.take(5)
-                    hasCalculated = false
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(cpFocus),
-                label = { Text(Strings.ivCpLabel(language)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(onNext = { atkFocus.requestFocus() })
-            )
-
-            // ── IV inputs ─────────────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = atkIvText,
-                    onValueChange = { newValue ->
-                        if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
-                            atkIvText = newValue
-                            hasCalculated = false
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(atkFocus),
-                    label = { Text(Strings.ivAtkLabel(language)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(onNext = { defFocus.requestFocus() })
-                )
-                OutlinedTextField(
-                    value = defIvText,
-                    onValueChange = { newValue ->
-                        if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
-                            defIvText = newValue
-                            hasCalculated = false
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(defFocus),
-                    label = { Text(Strings.ivDefLabel(language)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(onNext = { staFocus.requestFocus() })
-                )
-                OutlinedTextField(
-                    value = staIvText,
-                    onValueChange = { newValue ->
-                        if (newValue.isEmpty() || (newValue.all { it.isDigit() } && newValue.toIntOrNull() in 0..15)) {
-                            staIvText = newValue
-                            hasCalculated = false
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(staFocus),
-                    label = { Text(Strings.ivHpLabel(language)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = {
+                PrimaryButton(
+                    label = Strings.ivCalculate(language),
+                    onClick = {
                         performCalculation()
                         keyboard?.hide()
-                    })
+                    },
+                    enabled = !isLoadingTypes
                 )
-            }
-
-            // ── Calculate button ──────────────────────────────────
-            Button(
-                onClick = {
-                    performCalculation()
-                    keyboard?.hide()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = selectedEntry != null && !isLoadingTypes
-            ) {
-                Text(Strings.ivCalculate(language))
-            }
-
-            // ── Error message ─────────────────────────────────────
-            errorMessage?.let { msg ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = msg,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                errorMessage?.let { ErrorMessage(it) }
+                if (hasCalculated && errorMessage == null) {
+                    Text(Strings.ivNoResults(language), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-
-            // ── Results ───────────────────────────────────────────
-            if (hasCalculated) {
-                if (results.isEmpty() && errorMessage == null) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = Strings.ivNoResults(language),
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else if (results.isNotEmpty()) {
-                    Text(
-                        text = Strings.ivPerfection(language),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    val bs = selectedEntry?.baseStats
-                    val atk = atkIvText.toIntOrNull() ?: 0
-                    val def = defIvText.toIntOrNull() ?: 0
-                    val sta = staIvText.toIntOrNull() ?: 0
-                    val pkmName = selectedEntry?.displayName(language, translator) ?: ""
-
-                    results.forEach { result ->
-                        IvResultCard(
-                            result = result,
-                            baseStats = bs,
-                            atkIv = atk,
-                            defIv = def,
-                            staIv = sta,
-                            pokemonName = pkmName,
-                            language = language,
-                            dex = selectedEntry?.dex ?: 0
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
+/** Hasta dónde llega (PC y PS) y cuánto cuesta subirlo desde su nivel actual. */
 @Composable
-private fun IvResultCard(
+private fun ProjectionCard(
     result: IvResult,
+    showLevel: Boolean,
     baseStats: BaseStats?,
     atkIv: Int,
     defIv: Int,
     staIv: Int,
-    pokemonName: String,
     language: AppLanguage,
-    dex: Int = 0
+    dex: Int
 ) {
-    val perfectionColor = when {
-        result.perfection >= 97.78 -> Color(0xFF4CAF50)
-        result.perfection >= 91.11 -> Color(0xFF8BC34A)
-        result.perfection >= 80.0  -> Color(0xFFFFEB3B)
-        else -> Color(0xFFFF9800)
-    }
-
-    // ── Projection state ──────────────────────────────────────────
     // Máx de la tabla CPM (51.0 = best buddy); evita minLevel > maxLevel
     // cuando findLevel devuelve niveles 50.5/51.0 (crash de rango invertido)
     val maxLevel = 51.0
     val minLevel = result.level
-    val hasRange = maxLevel > minLevel
-    var targetLevel by rememberSaveable(minLevel) { mutableStateOf(minLevel) }
-
-    // ── Shadow cost state ────────────────────────────────────────
-    var isShadow by rememberSaveable { mutableStateOf(false) }
-
-    // Ensure target stays in bounds when result.level changes
-    LaunchedEffect(minLevel) {
-        if (targetLevel < minLevel) targetLevel = minLevel
+    var targetLevel by rememberSaveable(minLevel) {
+        mutableStateOf(defaultTargetLevel(minLevel))
     }
+    var isShadow by rememberSaveable { mutableStateOf(false) }
 
     val projection = remember(targetLevel, baseStats) {
         if (baseStats == null) null
@@ -459,230 +362,61 @@ private fun IvResultCard(
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            // ── Header: level + HP ────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (showLevel) {
                 Text(
-                    text = "${Strings.ivLevel(language)} ${formatLevel(result.level)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${Strings.ivEstimatedHp(language)}: ${result.hp}",
+                    text = Strings.levelAndHp(language, formatLevel(result.level), result.hp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            // ── Perfection bar ────────────────────────────────────
-            LinearProgressIndicator(
-                progress = { (result.perfection / 100.0).toFloat() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp),
-                color = perfectionColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-
-            Spacer(Modifier.height(4.dp))
-
             Text(
-                text = formatPerfection(result.perfection, language),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold
+                text = Strings.raiseToLevel(language, formatLevel(targetLevel)),
+                style = MaterialTheme.typography.titleLarge
             )
-
-            // ── Divider ───────────────────────────────────────────
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 10.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            // ── Projection section ────────────────────────────────
-            Text(
-                text = Strings.ivProjection(language),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            // Target level slider (solo si hay rango; nivel 51 = rango degenerado)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (hasRange) {
-                    Text(
-                        text = formatLevel(minLevel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Slider(
-                        value = targetLevel.toFloat(),
-                        onValueChange = {
-                            // Step by 0.5: round to nearest 0.5
-                            val stepped = (it * 2).roundToInt() / 2.0
-                            targetLevel = stepped.coerceIn(minLevel, maxLevel)
-                        },
-                        valueRange = minLevel.toFloat()..maxLevel.toFloat(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = formatLevel(maxLevel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (maxLevel > minLevel) {
+                Slider(
+                    value = targetLevel.toFloat(),
+                    onValueChange = {
+                        // Step by 0.5: round to nearest 0.5
+                        targetLevel = ((it * 2).roundToInt() / 2.0).coerceIn(minLevel, maxLevel)
+                    },
+                    valueRange = minLevel.toFloat()..maxLevel.toFloat()
+                )
             }
-
-            // Selected target level
-            Text(
-                text = "${Strings.ivTargetLevel(language)}: ${formatLevel(targetLevel)}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            // Projected CP / HP
             if (projection != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    Text(
-                        text = "${Strings.ivProjectedCp(language)}: ${projection.first}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "${Strings.ivProjectedHp(language)}: ${projection.second}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Row {
+                    BigFigure(projection.first.toString(), Strings.ivProjectedCp(language), Modifier.weight(1f))
+                    BigFigure(projection.second.toString(), Strings.ivProjectedHp(language), Modifier.weight(1f))
                 }
             }
-
-            // ── Shadow checkbox: siempre visible en la card ───────
+            HorizontalDivider()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallFigure(formatNumber(cost.dust), Strings.ivDust(language), Modifier.weight(1f))
+                SmallFigure(cost.candy.toString(), Strings.ivCandyLabel(language), Modifier.weight(1f))
+                SmallFigure(cost.xlCandy.toString(), Strings.ivXlCandyLabel(language), Modifier.weight(1f))
+            }
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = isShadow, role = Role.Checkbox, onValueChange = { isShadow = it })
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = Strings.ivShadowCostTitle(language),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PokemonType.POISON.color
-                )
-                Checkbox(
-                    checked = isShadow,
-                    onCheckedChange = { isShadow = it },
-                    enabled = cost.dust > 0
-                )
-            }
-
-            // ── Cost table (chips, solo si hay coste) ─────────────
-            if (cost.dust > 0) {
-                Text(
-                    text = "${Strings.ivCost(language)} (${formatLevel(result.level)} → ${formatLevel(targetLevel)}):",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isShadow) PokemonType.POISON.color
-                           else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(Modifier.height(4.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    CostChip(
-                        label = Strings.ivDust(language),
-                        value = formatNumber(cost.dust),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CostChip(
-                        label = Strings.ivCandyLabel(language),
-                        value = cost.candy.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    CostChip(
-                        label = Strings.ivXlCandyLabel(language),
-                        value = cost.xlCandy.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // ── GO Name (copyable) ─────────────────────────────────
-            val roundedPct = result.perfection.roundToInt()
-            val goName = buildGoName(pokemonName, roundedPct)
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 10.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = goName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.weight(1f)
                 )
-                CopyIconButton(text = goName, language = language)
+                Checkbox(checked = isShadow, onCheckedChange = null)
             }
         }
     }
 }
 
-/**
- * Small chip displaying a label + value for cost breakdown.
- */
-@Composable
-private fun CostChip(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.small
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
+/** Objetivo de partida: el siguiente tope habitual (40, 50) o, si ya está arriba, su propio nivel. */
+internal fun defaultTargetLevel(level: Double): Double = listOf(40.0, 50.0).firstOrNull { it > level } ?: level
 
 /**
  * Formats level for display: integer levels show as "20", half-levels as "20.5".
@@ -692,14 +426,6 @@ private fun formatLevel(level: Double): String {
         level.toLong().toString()
     } else {
         String.format("%.1f", level)
-    }
-}
-
-private fun formatPerfection(perfection: Double, language: AppLanguage): String {
-    val rounded = perfection.roundToInt()
-    return when (language) {
-        AppLanguage.EN -> "$rounded% perfect"
-        AppLanguage.ES -> "$rounded% perfecto"
     }
 }
 

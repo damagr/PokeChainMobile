@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/ChainScreen.kt:34
+entity: app/src/main/java/com/pokechain/ui/ChainScreen.kt:29
 ---
 # Chain screens (PvP / PvE / Limpiar)
 
@@ -11,15 +11,15 @@ Tabs under one screen that generate Pokémon GO search strings: PvP league/cup c
 
 ## Why this shape
 
-All three produce a copyable search string, so `ChainScreen` is a tab shell while each tab owns its filter state and source: PvP filters pvpoke ranking data; PvE calls the dialgadex WebView engine; cleanup is a static 12-attribute list (`CleanScreen.kt:21-32`) combined with `!` base filter. Strings are shown via `SearchStringCard`.
+All three produce a copyable search string, so `ChainScreen` is a tab shell while each tab owns its filter state and source: PvP filters pvpoke ranking data; PvE calls the dialgadex WebView engine; cleanup is a static 12-attribute list (`cleanAttributes`) combined with `!` base filter. Strings are shown via `SearchStringCard` and copied from a `CopyBar` fixed at the bottom.
 
 ## Shape
 
-- `ChainScreen(language, engine, onBack)` (`ChainScreen.kt:34`): `TabRow` (`:112`) routes to `PvPScreen`, `PvEScreen`, `CleanScreen` inside a per-tab `SaveableStateProvider` (`:121`), so each tab keeps its form and result; hidden advanced-mode tap gesture (`:49`).
-- `PvPScreen` (`ui/pvp/PvPScreen.kt:24`): `doGenerate` (`:53`) uses `PvPokeApi` + `PvPDataProcessor`; `buildPvPSearchString` (`:181`) is the pure string builder.
-- `PvEScreen` (`ui/pve/PvEScreen.kt:27`): uses the shared `PvEScrapingEngine` from `MainScreen`; `doGenerate` (`:62`), `buildPvESearchString` (`:193`), `matchesPvEFilter` (`:222`).
-- Both keep `generated` (the filters a result was built with) apart from the editable `filters`, so changing a chip or the language never relabels an old result.
-- `CleanScreen` (`ui/clean/CleanScreen.kt:40`): `cleanAttributes` table (`:24`) and toggles; builds string in `SearchStringCard`.
+- `ChainScreen(language, engine, typeProvider, onBack)`: `ScreenHeader` with `HeaderTabs` routes to `PvPScreen`, `PvEScreen`, `CleanScreen` inside a per-tab `SaveableStateProvider`, so each tab keeps its form and result; tapping Fuecoco 5 times unlocks the hidden advanced mode.
+- `PvPScreen` (`ui/pvp/PvPScreen.kt`): `doGenerate` uses `PvPokeApi` + `PvPDataProcessor`; `buildPvPSearchString` is the pure string builder.
+- `PvEScreen` (`ui/pve/PvEScreen.kt`): uses the shared `PvEScrapingEngine` from `MainScreen`; `buildPvESearchString`, `matchesPvEFilter`.
+- Both keep `generated` (the filters a result was built with) apart from the editable `filters`, so changing a chip or the language never relabels an old result. After generating, the form collapses (`editing`) and "Filtros" reopens it.
+- `CleanScreen` (`ui/clean/CleanScreen.kt`): `cleanAttributes` table and chips; the string updates live, there is no generate step.
 
 ## Connected to
 

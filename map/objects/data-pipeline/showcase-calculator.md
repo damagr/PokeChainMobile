@@ -23,7 +23,7 @@ The formula matches PokeXperience's community-verified calculator and depends on
 ## Connected to
 
 - **consumes:** `SpeciesSize` + `ShowcaseResult` from [showcase-data-provider.md](showcase-data-provider.md).
-- **used by:** [showcase-screen.md](../ui/showcase-screen.md) (`ShowcaseScreen.kt:162`), `ScreenScannerService.showcaseTotal` (`data/scanner/ScreenScannerService.kt:426`).
+- **used by:** [showcase-screen.md](../ui/showcase-screen.md) (`ShowcaseScreen.kt`), `ScreenScannerService.showcaseTotal` (`data/scanner/ScreenScannerService.kt:426`).
 - **looks-like-but-is-not:** IV perfection calculator; does not compute CP or power-up costs.
 
 ## If you change this

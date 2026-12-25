@@ -32,7 +32,7 @@ Aplicación complementaria para Pokémon GO con generador de cadenas de búsqued
 
 ### Cambio de idioma
 
-En la pantalla principal, arriba: selector **ES / EN**. Toda la app, incluidos los nombres de Pokémon, movimientos, ligas y formas, se traduce al instante. La app recuerda el idioma elegido.
+En la pantalla principal, botón de **ajustes** arriba a la derecha: **Español / English**. Toda la app, incluidos los nombres de Pokémon, movimientos, ligas y formas, se traduce al instante. La app recuerda el idioma elegido.
 
 ### Cadena (PvP y PvE)
 
@@ -41,28 +41,28 @@ Genera **cadenas de búsqueda** listas para pegar en el cuadro de búsqueda de P
 **Cadena PvP:**
 1. Pestaña **PvP**.
 2. Elige liga o copa (Superball, Ultraball, Master y 29 copas temáticas).
-3. Elige cuántos puestos del ranking usar (25, 50, 100 o hasta 300) y pulsa **Generar**.
-4. Copia la cadena y pégala en Pokémon GO.
+3. Elige cuántos puestos del ranking usar (25, 50, 100 o hasta 300) y pulsa **Generar cadena**.
+4. Pulsa **Copiar cadena** y pégala en Pokémon GO. Con **Filtros** vuelves a cambiar las opciones.
 
 Filtros: **Caramelos XL**, **Solo oscuros** y **Mov. Élite**. Toca cada uno para activarlo o quitarlo.
 
 **Cadena PvE:**
 1. Pestaña **PvE**.
 2. Elige filtros (legendario, mega/primigenio, solo oscuros, oscuro casual, inédito) y cuántos puestos usar.
-3. **Generar** → cadena con los mejores atacantes.
+3. **Generar cadena** → cadena con los mejores atacantes.
 
 > La primera vez tarda un poco más: se descargan los datos de cálculo de dialgadex.
 
 ### Limpiar
 
-Marca los atributos que quieres conservar (4★, 3★, variocolor, suerte, favoritos, disfraz, fondo de lugar, legendario, singular, ultraente, gigamax) → **Generar** → copia la cadena de limpieza.
+Marca los atributos que quieres conservar (4★, 3★, variocolor, suerte, favoritos, disfraz, fondo de lugar, legendario, singular, ultraente, gigamax, XXL) → la cadena se actualiza al momento → **Copiar cadena**.
 
 ### Pokédex (Tipos)
 
-Busca un Pokémon por nombre o número para ver su **ficha**:
+Búscalo por nombre o número desde el buscador de la pantalla principal para ver su **ficha**, con tres pestañas (**Tipos**, **PvP** y **PvE**):
 
-- Sprite oficial, tipos, **resistencias** y **debilidades**.
-- **Rankings PvP** en las 32 ligas y copas (posición del Pokémon y sus formas, incluida la oscura).
+- Sprite oficial, tipos, **debilidades** y **resistencias** con su multiplicador en Pokémon GO.
+- **Rankings PvP** en las 32 ligas y copas (puesto de cada forma, con la normal y la oscura en columnas).
 - **Ranking PvE** global (top 300) y **por tipo** (top 25) con su mejor moveset.
 - **Ataques:** arriba se muestra el **ataque cargado que tú eliges** (nivel normal); debajo, **"Mega nivel 4"** con el ataque supermega predefinido — el que lleva el signo **+** en la cadena de búsqueda de dialgadex.
 
@@ -71,13 +71,13 @@ Busca un Pokémon por nombre o número para ver su **ficha**:
 1. Elige **Global** o un **tipo**.
 2. Lista de los mejores atacantes por eDPS (con etiquetas de Oscuro, Mega y Primigenio).
 3. Interruptor **Mega** para incluir o excluir megas.
-4. **Toca una tarjeta** → se abre la **ficha del Pokémon en la Pokédex**. Con **atrás** vuelves al ranking con tu tipo y resultados intactos.
+4. **Toca una fila** → se abre la **ficha del Pokémon en la Pokédex**. Con **atrás** vuelves al ranking con tu tipo y resultados intactos.
 
 ### Top por Max
 
 1. Elige un **tipo**.
 2. Top 10 de atacantes para **Combates Max** (solo formas **Dinamax** y **Gigantamax**), ordenados por daño del movimiento Max, con su ataque rápido y su movimiento Max.
-3. **Toca una tarjeta** → ficha en la Pokédex.
+3. **Toca una fila** → ficha en la Pokédex.
 
 Datos de [dittobase.com](https://www.dittobase.com/pokemon-go/best-attackers/max-battles).
 
@@ -88,9 +88,9 @@ Datos de [dittobase.com](https://www.dittobase.com/pokemon-go/best-attackers/max
 3. **Proyección:** mueve el slider hasta el nivel objetivo (hasta **51** con Mejor Amigo) → PC y PS proyectados y **coste** en polvo, caramelos y caramelos XL.
 4. Marca **Costes Oscuro** si el Pokémon es **Oscuro**: los costes se sustituyen por los de un oscuro (+20% de recargo).
 
-La tarjeta también genera un **nombre formateado** (ej. `Mewtwo⁹³`) copiable para renombrar en GO.
+Abajo puedes copiar un **nombre formateado** (ej. `Mewtwo⁹³`) para renombrarlo en GO, o **Editar datos** para corregirlos.
 
-**Escáner en vivo (opcional):** toca el **icono de cámara** arriba a la derecha:
+**Escáner en vivo (opcional):** toca **Escanear** arriba a la derecha:
 
 1. Concede los permisos: **"Mostrar sobre otras apps"** y **"Grabar pantalla"**.
 2. Cambia a Pokémon GO, abre el Pokémon y entra en su **Valoración** (la pantalla de las barras).
@@ -103,7 +103,7 @@ El chip se puede **arrastrar**, **colapsar** (botón "–") y se oculta dentro d
 
 Introduce altura y peso del Pokémon (y IVs opcionalmente) → **puntuación de la Exhibición de PokéParada** (máx. 1178), medallas XXL/XXS, desglose por altura/peso/IVs y tier.
 
-**Escáner en vivo (opcional):** el mismo **icono de cámara**, desde la pantalla de Exhibición:
+**Escáner en vivo (opcional):** el mismo botón **Escanear**, desde la pantalla de Exhibición:
 
 1. Concede los permisos y cambia a Pokémon GO.
 2. Abre el **Pokémon** (su página muestra el peso y la altura).
@@ -130,7 +130,7 @@ Un Pokémon Mega no puede Dinamaxear: en los Combates Max solo participan formas
 El nivel 51 se alcanza con el boost de **Mejor Amigo** (temporal y gratuito).
 
 **Modo avanzado oculto**
-Toca el icono de Fuecoco 5 veces en menos de 1.5 segundos para desbloquear el rango desde/hasta en las cadenas PvP y PvE.
+En la pantalla Cadena, toca el Fuecoco 5 veces en menos de 1.5 segundos para desbloquear el rango desde/hasta en las cadenas PvP y PvE.
 
 **Tema oscuro**
 Se adapta automáticamente al modo oscuro del sistema.
@@ -192,7 +192,7 @@ Companion app for Pokémon GO with search string generator, pokédex, attacker r
 
 ### Language switch
 
-On the main screen, at the top: **ES / EN** selector. The whole app translates instantly, including Pokémon names, moves, leagues and forms. The app remembers your choice.
+On the main screen, **settings** button at the top right: **Español / English**. The whole app translates instantly, including Pokémon names, moves, leagues and forms. The app remembers your choice.
 
 ### Chain (PvP and PvE)
 
@@ -201,28 +201,28 @@ Generates **search strings** ready to paste into the Pokémon GO search box.
 **PvP Chain:**
 1. **PvP** tab.
 2. Pick a league or cup (Great, Ultra, Master and 29 themed cups).
-3. Pick how many ranking spots to use (25, 50, 100 or up to 300) and tap **Generate**.
-4. Copy the string and paste it into Pokémon GO.
+3. Pick how many ranking spots to use (25, 50, 100 or up to 300) and tap **Generate search string**.
+4. Tap **Copy search string** and paste it into Pokémon GO. **Filters** lets you change the options again.
 
 Filters: **XL Candy**, **Shadow only** and **Elite Move**. Tap each one to turn it on or off.
 
 **PvE Chain:**
 1. **PvE** tab.
 2. Pick filters (legendary, mega/primal, shadow only, casual shadow, unreleased) and how many spots to use.
-3. **Generate** → string with the best attackers.
+3. **Generate search string** → string with the best attackers.
 
 > The first run takes a little longer: dialgadex calculation data is downloaded.
 
 ### Clean
 
-Tick the attributes you want to keep (4★, 3★, Shiny, Lucky, Favorite, Costume, Location background, Legendary, Mythical, Ultra Beast, Gigantamax) → **Generate** → copy the cleanup string.
+Tick the attributes you want to keep (4★, 3★, Shiny, Lucky, Favorite, Costume, Location background, Legendary, Mythical, Ultra Beast, Gigantamax, XXL) → the string updates as you tap → **Copy search string**.
 
 ### Pokédex (Types)
 
-Search a Pokémon by name or number to see its **detail page**:
+Search by name or number from the main screen to see a Pokémon's **detail page**, with three tabs (**Types**, **PvP** and **PvE**):
 
-- Official sprite, types, **resistances** and **weaknesses**.
-- **PvP rankings** across 32 leagues and cups (position of the Pokémon and its forms, including Shadow).
+- Official sprite, types, **weaknesses** and **resistances** with their Pokémon GO multiplier.
+- **PvP rankings** across 32 leagues and cups (rank of each form, with normal and Shadow in columns).
 - **PvE ranking** global (top 300) and **per type** (top 25) with its best moveset.
 - **Attacks:** the top line shows the **charged attack you choose** (normal level); below, **"Mega level 4"** shows the predefined supermega attack — the one with the **+** sign in dialgadex search strings.
 
@@ -231,13 +231,13 @@ Search a Pokémon by name or number to see its **detail page**:
 1. Pick **Global** or a **type**.
 2. List of the best attackers by eDPS (with Shadow, Mega and Primal tags).
 3. **Mega** switch to include or exclude megas.
-4. **Tap a card** → the **Pokédex page opens**. With **back** you return to the ranking with your type and results intact.
+4. **Tap a row** → the **Pokédex page opens**. With **back** you return to the ranking with your type and results intact.
 
 ### Max Top
 
 1. Pick a **type**.
 2. Top 10 attackers for **Max Battles** (only **Dynamax** and **Gigantamax** forms), sorted by Max Move damage, with their fast attack and Max Move.
-3. **Tap a card** → Pokédex page.
+3. **Tap a row** → Pokédex page.
 
 Data from [dittobase.com](https://www.dittobase.com/pokemon-go/best-attackers/max-battles).
 
@@ -248,9 +248,9 @@ Data from [dittobase.com](https://www.dittobase.com/pokemon-go/best-attackers/ma
 3. **Projection:** move the slider to the target level (up to **51** with Best Buddy) → projected CP and HP plus the **cost** in dust, candy and XL candy.
 4. Tick **Shadow costs** if the Pokémon is **Shadow**: costs switch to Shadow values (+20% surcharge).
 
-The card also generates a copyable **formatted name** (e.g. `Mewtwo⁹³`) for renaming in GO.
+At the bottom you can copy a **formatted name** (e.g. `Mewtwo⁹³`) for renaming in GO, or tap **Edit data** to correct it.
 
-**Live scanner (optional):** tap the **camera icon** at the top right:
+**Live scanner (optional):** tap **Scan** at the top right:
 
 1. Grant the permissions: **"Display over other apps"** and **"Record screen"**.
 2. Switch to Pokémon GO, open the Pokémon and enter its **Appraisal** (the bars screen).
@@ -263,7 +263,7 @@ The chip can be **dragged**, **collapsed** (the "–" button) and hides inside P
 
 Enter the Pokémon's height and weight (and IVs optionally) → the **PokéStop Showcase score** (max 1178), XXL/XXS badges, height/weight/IV breakdown and trophy tier.
 
-**Live scanner (optional):** the same **camera icon**, from the Showcase screen:
+**Live scanner (optional):** the same **Scan** button, from the Showcase screen:
 
 1. Grant the permissions and switch to Pokémon GO.
 2. Open the **Pokémon** (its page shows weight and height).
@@ -290,7 +290,7 @@ A Mega Pokémon cannot Dynamax: only **Dynamax** and **Gigantamax** forms take p
 Level 51 is reached with the **Best Buddy** boost (temporary and free).
 
 **Hidden advanced mode**
-Tap the Fuecoco icon 5 times within 1.5 seconds to unlock the from/to rank range in the PvP and PvE chains.
+On the search string screen, tap Fuecoco 5 times within 1.5 seconds to unlock the from/to rank range in the PvP and PvE chains.
 
 **Dark theme**
 Automatically adapts to the system dark mode.

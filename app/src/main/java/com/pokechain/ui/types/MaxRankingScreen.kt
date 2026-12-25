@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +21,13 @@ import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.PvERankingEntry
 import com.pokechain.data.models.PokemonType
 import com.pokechain.data.models.Strings
+import com.pokechain.ui.components.screenInsets
+import com.pokechain.ui.components.LoadingMessage
 import com.pokechain.ui.components.PokemonRow
+import com.pokechain.ui.components.ScreenHeader
+import com.pokechain.ui.components.TypePicker
+import com.pokechain.ui.theme.headerColors
+import com.pokechain.ui.theme.poke
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -41,7 +45,6 @@ fun MaxRankingScreen(
     val translator = remember { NameTranslator(context) }
     val scope = rememberCoroutineScope()
 
-    var showDropdown by rememberSaveable { mutableStateOf(false) }
     var selectedType by rememberSaveable { mutableStateOf<PokemonType?>(null) }
     var results by remember { mutableStateOf<List<PvERankingEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -110,80 +113,33 @@ fun MaxRankingScreen(
         loadJob?.invokeOnCompletion { loadJob = null }
     }
 
+    val best = results.maxOfOrNull { it.rat } ?: 1.0
+    val poke = MaterialTheme.poke
+    val (container, content) = selectedType?.headerColors(poke.dark) ?: (poke.hero to poke.onHero)
+
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language))
-                    }
-                },
-                title = {
-                    Text(
-                        text = Strings.maxRankingSection(language),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+            ScreenHeader(
+                title = Strings.maxRankingSection(language),
+                language = language,
+                onBack = onBack,
+                container = container,
+                content = content
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-        ) {
-            ExposedDropdownMenuBox(
-                expanded = showDropdown,
-                onExpandedChange = { showDropdown = it }
-            ) {
-                OutlinedTextField(
-                    value = selectedType?.displayName(language) ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
-                    placeholder = { Text(Strings.maxRankingPickType(language)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showDropdown) }
-                )
-                ExposedDropdownMenu(
-                    expanded = showDropdown,
-                    onDismissRequest = { showDropdown = false }
-                ) {
-                    PokemonType.entries.forEach { type ->
-                        DropdownMenuItem(
-                            text = { Text(type.displayName(language)) },
-                            leadingIcon = { TypeBadge(type = type, language = language) },
-                            onClick = {
-                                selectedType = type
-                                showDropdown = false
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            TypePicker(
+                selected = selectedType,
+                language = language,
+                withGlobal = false,
+                onSelect = { selectedType = it }
+            )
 
             when {
-                isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = Strings.maxRankingLoading(language),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            TextButton(onClick = { loadJob?.cancel() }) {
-                                Text(Strings.maxRankingCancel(language))
-                            }
-                        }
-                    }
+                isLoading -> LoadingMessage(Strings.maxRankingLoading(language)) {
+                    TextButton(onClick = { loadJob?.cancel() }) { Text(Strings.maxRankingCancel(language)) }
                 }
 
                 error != null -> {
@@ -218,18 +174,21 @@ fun MaxRankingScreen(
                 }
 
                 selectedType != null -> {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 20.dp)
+                    ) {
                         items(results, key = { it.originalRank to it.name to it.form }) { entry ->
                             // Dittobase no muestra el fast move: subtitle = solo el Max Move
                             val moveset = entry.cm?.let { translator.getMoveName(it, language) } ?: "-"
                             PokemonRow(
                                 rank = entry.originalRank,
                                 name = cleanMaxName(entry),
-                                score = "${Strings.maxDamage(language)}\n${"%.1f".format(entry.rat)}",
-                                subtitle = moveset,
-                                tags = listOfNotNull(
-                                    if (entry.form == "Gigantamax") Strings.tagGmax(language) else null
-                                ),
+                                score = "%.1f".format(entry.rat),
+                                fraction = (entry.rat / best).toFloat(),
+                                subtitle = "$moveset, ${Strings.maxDamage(language)}",
+                                barColor = selectedType?.color ?: poke.bar,
                                 spriteUrl = entry.spriteUrl
                                     ?: typeProvider.resolveSpriteUrlForMax(entry.id, entry.name, entry.form),
                                 onClick = { onPokemonClick(entry) }

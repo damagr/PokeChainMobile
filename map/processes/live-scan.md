@@ -18,7 +18,7 @@ The user stays inside Pokémon GO, so capture + overlay run in a foreground serv
 
 ## Steps
 
-1. Screen sets mode and starts projection permission flow (`ui/iv/IvScreen.kt:79,94`; `ui/showcase/ShowcaseScreen.kt:98,111-113`).
+1. Screen sets mode and starts projection permission flow (`ui/iv/IvScreen.kt`; `ui/showcase/ShowcaseScreen.kt`).
 2. `ScreenScannerService.onStartCommand` (`ScreenScannerService.kt:58`) → `startForegroundInternal` (`:343`) → `setupCapture` (`:362`, MediaProjection + ImageReader).
 3. Frame loop `processFrame` (`:138`) throttles and dispatches to stage handlers: `processLooking` (`:154`), `processPokemonRead` (`:197`), `processIvRead` (`:261`), `publishIvs` (`:320`).
 4. `FrameAnalyzer` OCRs the summary (`FrameAnalyzer.kt:52`), reads bars (`:88`) or checks presence (`:111`); `ScanTextParser` extracts CP/HP/height/weight and species (`ScanTextParser.kt:64,96`).

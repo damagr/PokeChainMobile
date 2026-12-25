@@ -519,6 +519,13 @@ class PokemonTypeProvider {
         return resolveSpriteHomeId(dex, name, form)
     }
 
+    /** Sprite de una especie del GameMaster por su speciesId (p. ej. "charizard_mega_x"). */
+    fun spriteUrlFor(speciesId: String, dex: Int): String {
+        val key = speciesId.removeSuffix("_shadow")
+        val id = homeSpriteIds[key] ?: PokemonTypeEntry.spriteIds[key] ?: dex
+        return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$id.png"
+    }
+
     /**
      * Resolves a PokeAPI sprite URL for a given Pok\u00e9mon entry.
      * 

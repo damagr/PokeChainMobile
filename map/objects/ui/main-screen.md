@@ -16,9 +16,9 @@ Single-activity Compose app: navigation is a private `Screen` enum switched in o
 ## Shape
 
 - `MainActivity` (`MainActivity.kt:11`) sets edge-to-edge and `MainScreen()` in `PokeChainTheme`.
-- `MainScreen` (`:39`): `Screen` enum (`:36`) with HOME, CHAIN, TYPES, TYPE_RANKING, MAX_RANKING, IV_CALC, SHOWCASE; `language` persisted in the `settings` SharedPreferences; route saved across activity recreation; `pokedexEntryRequest`/`pokedexCameFrom` (`:71`); shared `pveEngine`, `maxEngine`, `pveTypeProvider` (`:56`); `BackHandler` predictive-back rules (`:95`).
-- Startup update check (`:82`) calls [version-checker.md](../data-pipeline/version-checker.md); `UpdateDialog` (`:235`), `downloadApk` (`:326`), `installApk` (`:366`).
-- Routes pass callbacks to `HomeScreen`, `ChainScreen`, `TypesScreen` (`:130`), `TypeRankingScreen`, `MaxRankingScreen`, `IvScreen` (`:170`), `ShowcaseScreen` (`:179`).
+- `MainScreen`: `Screen` enum with HOME, CHAIN, TYPES, TYPE_RANKING, MAX_RANKING, IV_CALC, SHOWCASE; `language` persisted in the `settings` SharedPreferences; route saved across activity recreation; `pokedexEntryRequest`/`pokedexCameFrom`; shared `pveEngine`, `maxEngine`, `pveTypeProvider`; `BackHandler` predictive-back rules.
+- Startup update check calls [version-checker.md](../data-pipeline/version-checker.md); `UpdateDialog`, `downloadApk`, `installApk`.
+- Routes pass callbacks to `HomeScreen`, `ChainScreen`, `TypesScreen`, `TypeRankingScreen`, `MaxRankingScreen`, `IvScreen`, `ShowcaseScreen`.
 
 ## Connected to
 

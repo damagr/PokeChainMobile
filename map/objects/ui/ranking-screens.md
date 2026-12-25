@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/types/TypeRankingScreen.kt:31
+entity: app/src/main/java/com/pokechain/ui/types/TypeRankingScreen.kt:37
 ---
 # Ranking screens (Top por Tipo and Top por Max)
 
@@ -15,8 +15,9 @@ Both share the same pattern: engine created in `MainScreen`, provider for names/
 
 ## Shape
 
-- `TypeRankingScreen(language, onBack, engine: PvEScrapingEngine, typeProvider, onPokemonClick)` (`TypeRankingScreen.kt:31`); `LaunchedEffect` calls `engine.computeByType(typeKey, count)` (`:57-65`); client filter `showMega` (`:80-84`); `cleanName` (`:250`).
-- `MaxRankingScreen(language, onBack, engine: MaxBattleScrapingEngine, typeProvider, onPokemonClick)` (`MaxRankingScreen.kt:33`); `MaxBattleSnapshot.load` (`:55`), `MaxBattleLoader` (`:56-58`), local entries then background `loader.refresh` (`:64-100`), `cleanMaxName` (`:262`).
+- `TypeRankingScreen(language, onBack, engine: PvEScrapingEngine, typeProvider, onPokemonClick)`: `engine.computeByType(typeKey, count)`; client filter `showMega` (header toggle); `cleanName`.
+- `MaxRankingScreen(language, onBack, engine: MaxBattleScrapingEngine, typeProvider, onPokemonClick)`: `MaxBattleSnapshot.load`, then background `MaxBattleLoader.refresh`; `cleanMaxName`.
+- Both: `TypePicker`, header and bars tinted with the chosen type, `PokemonRow` with a bar relative to the first place.
 - Max error copy distinguishes no connection vs no data from `Result.Failed.isNetwork`.
 
 ## Connected to

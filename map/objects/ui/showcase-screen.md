@@ -3,7 +3,7 @@ type: object
 cluster: ui
 universe: live
 status: verified
-entity: app/src/main/java/com/pokechain/ui/showcase/ShowcaseScreen.kt:49
+entity: app/src/main/java/com/pokechain/ui/showcase/ShowcaseScreen.kt:38
 ---
 # ShowcaseScreen (Calculadora de Exhibición)
 
@@ -15,15 +15,15 @@ Species size data comes from the bundled `ShowcaseDataProvider` (per-form base/m
 
 ## Shape
 
-- `ShowcaseScreen` (`ui/showcase/ShowcaseScreen.kt`): provider `ShowcaseDataProvider(context)`, species search by name/#dex via `PokemonTypeProvider`, form dropdown from `showcaseProvider.getForms(dex)`, sprite + base/max/XXL info card, height/weight inputs and optional IVs.
-- The result is **live** (`ShowcaseCalculator.calculate` derived from inputs; no Calculate button), matching pokexperience.com/showcase. No shiny toggle. Result card shows total `/1178`, XXL/XXS badges, tier, breakdown, ×base ratio, capped warning with species maxima and copy score.
+- `ShowcaseScreen` (`ui/showcase/ShowcaseScreen.kt`): provider `ShowcaseDataProvider(context)`, species search by name/#dex via `PokemonTypeProvider`, form chips from `showcaseProvider.getForms(dex)`, base/max/XXL figures, height/weight inputs and optional IVs.
+- The result is **live** (`ShowcaseCalculator.calculate` derived from inputs; no Calculate button), matching pokexperience.com/showcase. No shiny toggle. The header shows total and tier; `ShowcaseBreakdown` shows points per component, XXL/XXS, ×base ratio, and the capped warning with species maxima; `CopyButton` copies the score.
 - Teclado: `ImeAction.Next` salta Altura → Peso → IV Ataque → IV Defensa → IV Salud; Intro en el último (`ImeAction.Done`) cierra el teclado (el cálculo ya es en vivo).
 - Scanner launch goes through `rememberScannerLauncher(ScannerMode.SHOWCASE, …)` (`ui/scanner/ScannerLauncher.kt`); the chip shows a provisional score from the card and updates with IVs after appraisal.
 
 ## Connected to
 
 - **consumes:** [showcase-calculator.md](../data-pipeline/showcase-calculator.md), [showcase-data-provider.md](../data-pipeline/showcase-data-provider.md), [screen-scanner-service.md](../data-pipeline/screen-scanner-service.md).
-- **used by:** `MainScreen.kt:179` route `Screen.SHOWCASE`; `HomeScreen` card.
+- **used by:** `MainScreen.kt` route `Screen.SHOWCASE`; `HomeScreen` card.
 
 ## If you change this
 

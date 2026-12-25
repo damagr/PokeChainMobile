@@ -4,23 +4,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.pokechain.R
+import com.pokechain.data.dialgadex.PokemonTypeProvider
 import com.pokechain.data.dialgadex.PvEScrapingEngine
+import com.pokechain.ui.components.screenInsets
+import com.pokechain.ui.components.HeaderTabs
+import com.pokechain.ui.components.ScreenHeader
 import com.pokechain.ui.pve.PvEScreen
 import com.pokechain.ui.pvp.PvPScreen
 import com.pokechain.ui.clean.CleanScreen
@@ -29,11 +25,11 @@ import com.pokechain.data.models.Strings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChainScreen(
     language: AppLanguage,
     engine: PvEScrapingEngine,
+    typeProvider: PokemonTypeProvider,
     onBack: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(0) }
@@ -46,6 +42,9 @@ fun ChainScreen(
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Los sprites de los resultados necesitan el GameMaster para las formas
+    LaunchedEffect(Unit) { typeProvider.ensureLoaded() }
+
     LaunchedEffect(tapCount) {
         if (tapCount > 0) {
             delay(1500)
@@ -54,37 +53,22 @@ fun ChainScreen(
     }
 
     Scaffold(
+        contentWindowInsets = screenInsets,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = Strings.back(language)
-                        )
-                    }
-                },
-                title = {
-                    if (advancedMode) {
-                        Text(
-                            buildAnnotatedString {
-                                withStyle(SpanStyle(color = Color(0xFFFFD600))) { append(Strings.advancedChainPrefix(language)) }
-                                withStyle(SpanStyle(color = Color(0xFFFF1744))) { append(" " + Strings.advancedChainSuffix(language)) }
-                            }
-                        )
-                    } else {
-                        Text(Strings.chainSection(language))
-                    }
-                },
+            ScreenHeader(
+                title = if (advancedMode) {
+                    "${Strings.advancedChainPrefix(language)} ${Strings.advancedChainSuffix(language)}"
+                } else Strings.chainSection(language),
+                language = language,
+                onBack = onBack,
                 actions = {
                     Image(
                         painter = painterResource(id = R.mipmap.ic_launcher),
-                        contentDescription = "PokeChain",
+                        contentDescription = null,
                         modifier = Modifier
-                            .padding(end = 16.dp)
-                            .size(32.dp)
-                            .clip(CircleShape)
+                            .padding(end = 4.dp)
+                            .size(36.dp)
                             .clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() }
@@ -102,26 +86,18 @@ fun ChainScreen(
                                 }
                             }
                     )
-                }
+                },
+                below = { HeaderTabs(tabs, selectedTab, onSelect = { selectedTab = it }) }
             )
         }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = { Text(title) }
-                    )
-                }
-            }
             tabStateHolder.SaveableStateProvider(selectedTab) {
                 when (selectedTab) {
-                    0 -> PvPScreen(language = language, advancedMode = advancedMode)
-                    1 -> PvEScreen(engine = engine, language = language, advancedMode = advancedMode)
+                    0 -> PvPScreen(typeProvider = typeProvider, language = language, advancedMode = advancedMode)
+                    1 -> PvEScreen(engine = engine, typeProvider = typeProvider, language = language, advancedMode = advancedMode)
                     2 -> CleanScreen(language = language)
                 }
             }

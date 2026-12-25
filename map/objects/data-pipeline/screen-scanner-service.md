@@ -25,7 +25,7 @@ Reading Pokémon GO while PokeChain is backgrounded needs a foreground service w
 
 - **owns:** [live-scan.md](../../processes/live-scan.md) runtime loop; controls [scanner-overlay.md](../ui/scanner-overlay.md).
 - **consumes:** [frame-analyzer.md](frame-analyzer.md), [scan-text-parser.md](scan-text-parser.md), [showcase-data-provider.md](showcase-data-provider.md), `IvFormat`.
-- **starts from:** `IvScreen.kt:94`, `ShowcaseScreen.kt:113`.
+- **starts from:** `IvScreen.kt`, `ShowcaseScreen.kt`.
 
 ## If you change this
 

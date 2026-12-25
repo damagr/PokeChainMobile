@@ -126,4 +126,16 @@ class TypeChartTest {
     fun `displayName returns Spanish in ES`() {
         assertEquals("Fuego", PokemonType.FIRE.displayName(AppLanguage.ES))
     }
+
+    // ── goMultiplier: multiplicadores de Pokémon GO ─────────────────
+
+    @Test
+    fun `goMultiplier usa los valores de Pokemon GO`() {
+        val gyarados = listOf(PokemonType.WATER, PokemonType.FLYING)
+        assertEquals(2.56, TypeChart.goMultiplier(PokemonType.ELECTRIC, gyarados), 1e-9)
+        assertEquals(1.6, TypeChart.goMultiplier(PokemonType.ROCK, gyarados), 1e-9)
+        assertEquals(1.0, TypeChart.goMultiplier(PokemonType.GRASS, gyarados), 1e-9)
+        assertEquals(0.625, TypeChart.goMultiplier(PokemonType.FIRE, gyarados), 1e-9)
+        assertEquals(0.390625, TypeChart.goMultiplier(PokemonType.GROUND, gyarados), 1e-9)
+    }
 }

@@ -1,35 +1,34 @@
 package com.pokechain.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Cable
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.pokechain.R
 import com.pokechain.data.models.AppLanguage
 import com.pokechain.data.models.Strings
 import com.pokechain.ui.components.LanguageSelector
-
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.pokechain.ui.components.StatusBarIconsFor
+import com.pokechain.ui.theme.poke
 
 @Composable
 fun rememberVersionName(): String {
@@ -43,6 +42,10 @@ fun rememberVersionName(): String {
     }
 }
 
+// Decorativos: Mega Mewtwo Y, Mega Rayquaza y Mega Mewtwo X; Mewtwo para la calculadora
+private val rankingSprites = listOf(10044, 10079, 10043)
+private val ivSprites = listOf(150)
+
 @Composable
 fun HomeScreen(
     language: AppLanguage,
@@ -54,159 +57,174 @@ fun HomeScreen(
     onIvCalcClick: () -> Unit,
     onShowcaseClick: () -> Unit
 ) {
-    val versionName = rememberVersionName()
+    var showSettings by remember { mutableStateOf(false) }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        BoxWithConstraints(Modifier.safeDrawingPadding()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            HomeHeader(language, onSettingsClick = { showSettings = true }, onTypesClick, onChainClick)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "PokeChain",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
+                HomeGroup(Strings.rankings(language)) {
+                    HomeRow(
+                        Strings.typeRankingSection(language),
+                        Strings.typeRankingSubtitle(language),
+                        rankingSprites,
+                        onTypeRankingClick
                     )
-
-                    Text(
-                        text = "v$versionName",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    LanguageSelector(
-                        selected = language,
-                        onSelect = onLanguageChange
-                    )
-
-                    Spacer(Modifier.height(48.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            HomeCard(
-                                icon = Icons.Default.Shield,
-                                title = Strings.typesSection(language),
-                                subtitle = when (language) {
-                                    AppLanguage.EN -> "Check types, weaknesses & rankings"
-                                    AppLanguage.ES -> "Consultar tipos, debilidades y rankings"
-                                },
-                                onClick = onTypesClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeCard(
-                                icon = Icons.Default.Cable,
-                                title = Strings.chainSection(language),
-                                subtitle = when (language) {
-                                    AppLanguage.EN -> "Generate search strings"
-                                    AppLanguage.ES -> "Generar cadenas de búsqueda"
-                                },
-                                onClick = onChainClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            HomeCard(
-                                icon = Icons.Default.AutoAwesome,
-                                title = Strings.typeRankingSection(language),
-                                subtitle = when (language) {
-                                    AppLanguage.EN -> "Best attackers by type"
-                                    AppLanguage.ES -> "Mejores atacantes por tipo"
-                                },
-                                onClick = onTypeRankingClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeCard(
-                                icon = Icons.Default.Bolt,
-                                title = Strings.maxRankingSection(language),
-                                subtitle = Strings.maxRankingSubtitle(language),
-                                onClick = onMaxRankingClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            HomeCard(
-                                icon = Icons.Default.Star,
-                                title = Strings.ivCalcSection(language),
-                                subtitle = Strings.ivCheckStats(language),
-                                onClick = onIvCalcClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeCard(
-                                icon = Icons.Default.EmojiEvents,
-                                title = Strings.showcaseSection(language),
-                                subtitle = Strings.showcaseSubtitle(language),
-                                onClick = onShowcaseClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
+                    HorizontalDivider()
+                    HomeRow(Strings.maxRankingSection(language), Strings.maxRankingSubtitle(language), onClick = onMaxRankingClick)
                 }
+                HomeGroup(Strings.calculators(language)) {
+                    HomeRow(Strings.ivPerfection(language), Strings.ivCheckStats(language), ivSprites, onIvCalcClick)
+                    HorizontalDivider()
+                    HomeRow(Strings.showcaseSection(language), Strings.showcaseSubtitle(language), onClick = onShowcaseClick)
+                }
+            }
+        }
+    }
 
-                // App icon at the bottom, subtle
+    if (showSettings) {
+        SettingsSheet(language, onLanguageChange, onDismiss = { showSettings = false })
+    }
+}
+
+@Composable
+private fun HomeHeader(
+    language: AppLanguage,
+    onSettingsClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onChainClick: () -> Unit
+) {
+    val poke = MaterialTheme.poke
+    StatusBarIconsFor(poke.onHero)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(poke.hero)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "PokeChain",
+                style = MaterialTheme.typography.headlineLarge,
+                color = poke.onHero,
+                modifier = Modifier.weight(1f).semantics { heading() }
+            )
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Default.Tune, contentDescription = Strings.settings(language), tint = poke.onHero)
+            }
+        }
+        Surface(onClick = onSearchClick, shape = CircleShape, color = poke.field, contentColor = poke.onField) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null)
+                Text(Strings.searchAPokemon(language), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Surface(
+            onClick = onChainClick,
+            shape = MaterialTheme.shapes.large,
+            color = poke.accent,
+            contentColor = poke.onAccent
+        ) {
+            Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Image(
                     painter = painterResource(id = R.mipmap.ic_launcher),
-                    contentDescription = "PokeChain",
-                    modifier = Modifier
-                        .padding(top = 24.dp)
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .alpha(0.5f)
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 12.dp).size(164.dp)
                 )
+                Column(
+                    Modifier.fillMaxWidth(0.56f).heightIn(min = 178.dp).padding(start = 20.dp, top = 18.dp, bottom = 18.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(Strings.homeChain(language), style = MaterialTheme.typography.headlineLarge)
+                    Text(
+                        text = Strings.homeChainSubtitle(language),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HomeCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxHeight().heightIn(min = 160.dp)
+private fun HomeGroup(title: String, rows: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() }
+        )
+        rows()
+    }
+}
+
+@Composable
+private fun HomeRow(title: String, subtitle: String, sprites: List<Int> = emptyList(), onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 74.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        sprites.forEach { id ->
+            AsyncImage(
+                model = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$id.png",
+                contentDescription = null,
+                modifier = Modifier.size(if (sprites.size == 1) 54.dp else 44.dp)
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
+    val versionName = rememberVersionName()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(Strings.settings(language), style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = Strings.languageLabel(language),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            LanguageSelector(selected = language, onSelect = onLanguageChange)
+            Text(
+                text = Strings.versionLabel(language, versionName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }

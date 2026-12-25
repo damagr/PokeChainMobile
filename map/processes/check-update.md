@@ -18,10 +18,10 @@ Distribution is via GitHub Releases, so the app self-updates outside any store. 
 
 ## Steps
 
-1. `MainScreen` LaunchedEffect gets `versionName` (`HomeScreen.kt:33`) and calls `VersionChecker().checkForUpdate(versionName)` (`ui/MainScreen.kt:75-88`).
+1. `MainScreen` LaunchedEffect gets `versionName` (`HomeScreen.kt`) and calls `VersionChecker().checkForUpdate(versionName)` (`ui/MainScreen.kt`).
 2. `VersionChecker` GETs `https://api.github.com/repos/damagr/PokeChainMobile/releases` (`VersionChecker.kt:37-52`), selects latest via `selectLatest`/`versionKey` (`:102-118`), compares versions (`:84`), finds `.apk` asset URL (`:65`).
-3. On `UpdateAvailable`, `showUpdateDialog = true` and `UpdateDialog` (`ui/MainScreen.kt:224`) shows notes/release link.
-4. Download uses `downloadApk(url, context, onProgress)` (`ui/MainScreen.kt:317`) with progress; install uses `installApk(context, file)` (`:353`).
+3. On `UpdateAvailable`, `showUpdateDialog = true` and `UpdateDialog` (`ui/MainScreen.kt`) shows notes/release link.
+4. Download uses `downloadApk(url, context, onProgress)` (`ui/MainScreen.kt`) with progress; install uses `installApk(context, file)` (`:353`).
 5. Updater depends on the release tag/version/asset contract in [release-apk.md](release-apk.md).
 
 ## If you change this

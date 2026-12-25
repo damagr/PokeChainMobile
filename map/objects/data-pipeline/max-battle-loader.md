@@ -27,14 +27,14 @@ The UI must never hang or show a permanent spinner when Dittobase is unreachable
 
 ## If you change this
 
-- **Hits:** `ui/types/MaxRankingScreen.kt:55-95`, `MaxBattleLoaderTest` (live, local, empty, failure, deadline, slug normalization), `MaxBattleSnapshot` usage.
+- **Hits:** `ui/types/MaxRankingScreen.kt`, `MaxBattleLoaderTest` (live, local, empty, failure, deadline, slug normalization), `MaxBattleSnapshot` usage.
 - **Does not hit:** PvE dialgadex chains or the pvpoke API path.
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `MaxRankingScreen` (`ui/types/MaxRankingScreen.kt:55-95`) | local list first, background refresh, error copy when both empty |
+| `MaxRankingScreen` (`ui/types/MaxRankingScreen.kt`) | local list first, background refresh, error copy when both empty |
 | `MaxBattleLoaderTest` | unit-tests loader contract with fakes |
 
 ## See
